@@ -25,9 +25,12 @@ let candidateName = "JFT Candidate";
 let secondsLeft = 3600;
 let timerId = null;
 let activeAudio = null;
+let lastResultSummary = null;
 
-/* ================= LOAD PAPER FROM FIRESTORE OR LOCAL JSON ================= */
+/* ================= INITIALIZE PAGE ================= */
 async function initExamPage() {
+  setupThemeToggle();
+
   const params = new URLSearchParams(window.location.search);
   const firestoreId = params.get("id");
   const fallbackPaperSlug = params.get("paper");
@@ -65,6 +68,23 @@ async function initExamPage() {
   bindGlobalEvents();
 }
 
+function setupThemeToggle() {
+  const themeBtn = document.getElementById("theme-toggle-btn");
+  if (!themeBtn) return;
+  const updateLabel = () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    themeBtn.textContent = cur === "dark" ? "☀️ Light" : "🌙 Dark";
+  };
+  updateLabel();
+  themeBtn.addEventListener("click", () => {
+    const cur = document.documentElement.getAttribute("data-theme");
+    const next = cur === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("jft_theme", next);
+    updateLabel();
+  });
+}
+
 function bindGlobalEvents() {
   document.getElementById("btn-prev-q").addEventListener("click", () => {
     if (currentIndex > 0) renderQuestion(currentIndex - 1);
@@ -83,12 +103,22 @@ function bindGlobalEvents() {
     renderQuestion(currentIndex);
   });
 
+  // Mobile Floating Navigator Drawer Controls
+  const drawer = document.getElementById("navigator-drawer");
+  document.getElementById("btn-mobile-nav-toggle").addEventListener("click", () => {
+    drawer.classList.toggle("drawer-open");
+  });
+  document.getElementById("btn-close-nav-drawer").addEventListener("click", () => {
+    drawer.classList.remove("drawer-open");
+  });
+
   document.getElementById("btn-open-submit").addEventListener("click", openSubmitModal);
   document.getElementById("btn-cancel-submit").addEventListener("click", () => {
     document.getElementById("submit-confirm-modal").style.display = "none";
   });
   document.getElementById("btn-confirm-submit").addEventListener("click", finalizeExam);
   document.getElementById("btn-retake-exam").addEventListener("click", retakeCurrentPaper);
+  document.getElementById("btn-download-cert").addEventListener("click", downloadPassCertificatePNG);
 
   document.querySelectorAll(".filter-chip").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -224,7 +254,6 @@ function renderQuestion(idx) {
     optionsBox.appendChild(label);
   });
 
-  // Footer Buttons
   document.getElementById("btn-prev-q").disabled = idx === 0;
   document.getElementById("btn-next-q").textContent =
     idx === questions.length - 1 ? "Finish & Submit ▶" : "Next ▶";
@@ -233,7 +262,7 @@ function renderQuestion(idx) {
   markBtn.classList.toggle("active", markedQuestions[idx]);
   markBtn.textContent = markedQuestions[idx]
     ? "★ Marked for Review"
-    : "☆ Mark for Review (පසුව බැලීමට)";
+    : "☆ Mark for Review";
 
   updateNavigatorStyles();
 }
@@ -255,11 +284,9 @@ function updateQuestionStateBadge() {
   }
 }
 
-/* ================= AUDIO / JAPANESE WEB SPEECH API (MAX 2 PLAYS) ================= */
+/* ================= AUDIO / JAPANESE WEB SPEECH API ================= */
 function stopAudioPlayback() {
-  if ("speechSynthesis" in window) {
-    window.speechSynthesis.cancel();
-  }
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   if (activeAudio) {
     activeAudio.pause();
     activeAudio = null;
@@ -278,7 +305,6 @@ function handlePlayAudio(idx) {
   if (btn) btn.disabled = true;
   if (badge) badge.textContent = `Playing... (Plays remaining: ${remaining}/2)`;
 
-  // 1. Play MP3 URL if provided
   if (q.audioUrl && q.audioUrl.trim() !== "") {
     activeAudio = new Audio(q.audioUrl);
     activeAudio.onended = () => completeAudioTurn(idx, remaining);
@@ -287,7 +313,6 @@ function handlePlayAudio(idx) {
     return;
   }
 
-  // 2. Web Speech API (ja-JP) with Male/Female Pitch Differentiation
   if (!("speechSynthesis" in window)) {
     alert("Japanese Text-to-Speech is not supported in this browser.");
     completeAudioTurn(idx, remaining);
@@ -316,24 +341,14 @@ function handlePlayAudio(idx) {
     const utter = new SpeechSynthesisUtterance(textOnly);
     utter.lang = "ja-JP";
     if (jaVoice) utter.voice = jaVoice;
-
-    if (isFemale) {
-      utter.pitch = 1.25;
-      utter.rate = 0.95;
-    } else if (isMale) {
-      utter.pitch = 0.85;
-      utter.rate = 0.90;
-    } else {
-      utter.pitch = 1.0;
-      utter.rate = 0.92;
-    }
+    utter.pitch = isFemale ? 1.25 : isMale ? 0.85 : 1.0;
+    utter.rate = isFemale ? 0.95 : 0.90;
 
     utter.onend = () => {
       step++;
       setTimeout(speakSegment, 320);
     };
     utter.onerror = () => completeAudioTurn(idx, remaining);
-
     window.speechSynthesis.speak(utter);
   }
 
@@ -392,7 +407,10 @@ function buildNavigatorGrid() {
       btn.className = "num-btn";
       btn.id = `nav-q-${idx}`;
       btn.textContent = q.id || idx + 1;
-      btn.addEventListener("click", () => renderQuestion(idx));
+      btn.addEventListener("click", () => {
+        renderQuestion(idx);
+        document.getElementById("navigator-drawer").classList.remove("drawer-open");
+      });
       grid.appendChild(btn);
     });
 
@@ -402,7 +420,9 @@ function buildNavigatorGrid() {
 }
 
 function updateNavigatorStyles() {
+  let answeredCount = 0;
   questions.forEach((_, idx) => {
+    if (userAnswers[idx] !== null) answeredCount++;
     const btn = document.getElementById(`nav-q-${idx}`);
     if (!btn) return;
     btn.className = "num-btn";
@@ -415,9 +435,12 @@ function updateNavigatorStyles() {
       btn.classList.add("current");
     }
   });
+
+  const mobCount = document.getElementById("mobile-answered-count");
+  if (mobCount) mobCount.textContent = `${answeredCount}/${questions.length}`;
 }
 
-/* ================= SUBMIT & SAVE RESULT TO FIRESTORE ================= */
+/* ================= SUBMIT, ANIMATED GAUGE & CERTIFICATE ================= */
 function openSubmitModal() {
   const answered = userAnswers.filter(a => a !== null).length;
   const unanswered = questions.length - answered;
@@ -462,16 +485,48 @@ async function finalizeExam() {
   const passMark = paperData.passScore || 200;
   const passed = totalScore >= passMark;
 
-  document.getElementById("res-paper-name").textContent = paperData.title;
+  lastResultSummary = {
+    candidateName,
+    paperTitle: paperData.title || "JFT-Basic Exam",
+    totalScore,
+    maxScore,
+    dateStr: new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })
+  };
+
+  document.getElementById("res-paper-name").textContent = lastResultSummary.paperTitle;
   document.getElementById("res-candidate-label").textContent = `Candidate: ${candidateName}`;
 
   const passBadge = document.getElementById("res-pass-badge");
   passBadge.textContent = passed ? "PASS (合格)" : "FAIL (不合格)";
   passBadge.className = `pass-pill ${passed ? "pass" : "fail"}`;
 
-  document.getElementById("res-score-big").innerHTML = `${totalScore} <span>/ ${maxScore}</span>`;
+  // Animate Circular SVG Score Gauge
+  document.getElementById("res-score-big").textContent = totalScore;
+  document.getElementById("res-score-max").textContent = `/ ${maxScore}`;
+  const ring = document.getElementById("score-ring-progress");
+  const circumference = 2 * Math.PI * 72; // r=72 -> ~452.39
+  ring.style.strokeDasharray = `${circumference}`;
+  ring.style.strokeDashoffset = `${circumference}`;
+  ring.style.stroke = passed ? "#10b981" : "#ef4444";
+
+  const ratio = Math.min(1, Math.max(0, totalScore / maxScore));
+  setTimeout(() => {
+    ring.style.strokeDashoffset = `${circumference * (1 - ratio)}`;
+  }, 120);
+
   document.getElementById("res-score-sub").textContent =
     `Correct: ${totalCorrect}/${questions.length} | Passing Score: ${passMark}/${maxScore}`;
+
+  // Show Certificate Box if Passed
+  const certBox = document.getElementById("certificate-promo-box");
+  if (passed) {
+    certBox.style.display = "flex";
+    document.getElementById("cert-user-name").textContent = candidateName;
+    document.getElementById("cert-details").textContent =
+      `Passed ${lastResultSummary.paperTitle} with ${totalScore} / ${maxScore} Points!`;
+  } else {
+    certBox.style.display = "none";
+  }
 
   const secGrid = document.getElementById("res-sections-grid");
   secGrid.innerHTML = "";
@@ -481,7 +536,7 @@ async function finalizeExam() {
     secGrid.innerHTML += `
       <div class="sec-card">
         <h4>${sec.title}</h4>
-        <div style="font-size:1.15rem; font-weight:800; color:var(--jft-blue);">
+        <div style="font-size:1.12rem; font-weight:800; color:var(--primary-accent);">
           ${sec.correct * pointsPerQ} / ${sec.total * pointsPerQ} pts (${pct}%)
         </div>
         <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
@@ -493,27 +548,103 @@ async function finalizeExam() {
   renderReviewItems("all");
   window.scrollTo({ top: 0, behavior: "smooth" });
 
-  // Save result to Firestore 'results' collection
+  // Save to Firestore 'results'
   const saveStatusEl = document.getElementById("res-save-status");
   try {
     await addDoc(collection(db, "results"), {
-      candidateName: candidateName,
+      candidateName,
       paperId: paperDocId,
-      paperTitle: paperData.title || "JFT-Basic Exam",
+      paperTitle: lastResultSummary.paperTitle,
       score: totalScore,
-      maxScore: maxScore,
+      maxScore,
       correctCount: totalCorrect,
       totalQuestions: questions.length,
-      passed: passed,
+      passed,
       submittedAt: serverTimestamp()
     });
-    saveStatusEl.textContent = "✔ Result saved to server records.";
+    saveStatusEl.textContent = "✔ Result recorded on Live Leaderboard!";
   } catch (err) {
     console.warn("Could not save result to Firestore:", err);
     saveStatusEl.textContent = "";
   }
 }
 
+/* ================= GENERATE & DOWNLOAD PASS CERTIFICATE (PNG) ================= */
+function downloadPassCertificatePNG() {
+  if (!lastResultSummary) return;
+
+  const canvas = document.createElement("canvas");
+  canvas.width = 1000;
+  canvas.height = 620;
+  const ctx = canvas.getContext("2d");
+
+  // Dark Navy & Slate Gradient Background
+  const grad = ctx.createLinearGradient(0, 0, 1000, 620);
+  grad.addColorStop(0, "#0f172a");
+  grad.addColorStop(1, "#1e3a8a");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 1000, 620);
+
+  // Gold / Emerald Border Frame
+  ctx.strokeStyle = "#10b981";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(28, 28, 944, 564);
+
+  ctx.strokeStyle = "rgba(255,255,255,0.2)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(42, 42, 916, 536);
+
+  // Header Text
+  ctx.fillStyle = "#38bdf8";
+  ctx.font = "bold 22px Inter, sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("JFT ONLINE EXAM • CBT PORTAL", 500, 105);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 44px Inter, sans-serif";
+  ctx.fillText("CERTIFICATE OF ACHIEVEMENT", 500, 165);
+
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "22px Inter, sans-serif";
+  ctx.fillText("This certifies that", 500, 225);
+
+  // Candidate Name
+  ctx.fillStyle = "#34d399";
+  ctx.font = "bold 48px Inter, sans-serif";
+  ctx.fillText(lastResultSummary.candidateName, 500, 290);
+
+  // Underline
+  ctx.strokeStyle = "rgba(52, 211, 153, 0.5)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(240, 310);
+  ctx.lineTo(760, 310);
+  ctx.stroke();
+
+  // Exam Title & Score
+  ctx.fillStyle = "#e2e8f0";
+  ctx.font = "24px Inter, sans-serif";
+  ctx.fillText(`has successfully passed ${lastResultSummary.paperTitle}`, 500, 365);
+
+  // Score Pill Box
+  ctx.fillStyle = "rgba(16, 185, 129, 0.18)";
+  ctx.fillRect(310, 395, 380, 66);
+  ctx.fillStyle = "#10b981";
+  ctx.font = "bold 32px Inter, sans-serif";
+  ctx.fillText(`SCORE: ${lastResultSummary.totalScore} / ${lastResultSummary.maxScore} (PASS)`, 500, 438);
+
+  // Footer Date
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "19px Inter, sans-serif";
+  ctx.fillText(`Issued on ${lastResultSummary.dateStr} • Japan Foundation Test (A2) Mock Simulator`, 500, 530);
+
+  const link = document.createElement("a");
+  link.download = `JFT_Pass_Certificate_${lastResultSummary.candidateName.replace(/\s+/g, "_")}.png`;
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+}
+
+/* ================= REVIEW LIST ================= */
 function renderReviewItems(filterMode) {
   const listEl = document.getElementById("review-cards-list");
   listEl.innerHTML = "";
@@ -529,9 +660,9 @@ function renderReviewItems(filterMode) {
     const correctStr = `${q.answer + 1}. ${q.options[q.answer]}`;
 
     const contextBlock = q.section === 3 && q.audioScript
-      ? `<div style="background:#f1f5f9; padding:10px 14px; border-radius:6px; margin:8px 0; font-size:0.92rem;"><strong>🎧 Audio Script:</strong><br>${q.audioScript}</div>`
+      ? `<div class="review-context"><strong>🎧 Audio Script:</strong><br>${q.audioScript}</div>`
       : q.passage
-      ? `<div style="background:#f8fafc; border:1px solid #cbd5e1; padding:10px 14px; border-radius:6px; margin:8px 0; font-size:0.92rem; white-space:pre-line;">${q.passage}</div>`
+      ? `<div class="review-context" style="white-space:pre-line;">${q.passage}</div>`
       : "";
 
     const secBadge = (SECTIONS_META[q.section] || SECTIONS_META[1]).badge;
@@ -540,15 +671,15 @@ function renderReviewItems(filterMode) {
       <div class="review-card ${isCorrect ? "is-correct" : "is-wrong"}">
         <div class="review-head">
           <span>Q${q.id || idx + 1}. [${secBadge}] ${markedQuestions[idx] ? "★ Marked" : ""}</span>
-          <span style="color:${isCorrect ? "#16a34a" : "#dc2626"};">
+          <span style="color:${isCorrect ? "#10b981" : "#ef4444"};">
             ${isCorrect ? "✔ Correct (+5)" : "✘ Incorrect (0)"}
           </span>
         </div>
         ${contextBlock}
         <div style="font-weight:600; font-size:1.04rem; white-space:pre-line;">${q.prompt}</div>
         <div class="review-ans-box">
-          <div><strong>Your Answer:</strong> <span style="color:${isCorrect ? "#15803d" : "#dc2626"}; font-weight:700;">${chosenStr}</span></div>
-          <div style="margin-top:4px;"><strong>Correct Answer:</strong> <span style="color:#15803d; font-weight:700;">${correctStr}</span></div>
+          <div><strong>Your Answer:</strong> <span style="color:${isCorrect ? "#10b981" : "#ef4444"}; font-weight:700;">${chosenStr}</span></div>
+          <div style="margin-top:4px;"><strong>Correct Answer:</strong> <span style="color:#10b981; font-weight:700;">${correctStr}</span></div>
         </div>
         <div class="sinhala-note">
           <strong>සිංහල පැහැදිලි කිරීම:</strong> ${q.explanationSi || q.explanation || ""}

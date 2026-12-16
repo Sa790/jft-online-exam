@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,6 +8,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
+  <script>
+    const savedTheme = localStorage.getItem("jft_theme") || "light";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+  </script>
 </head>
 <body class="exam-body">
 
@@ -15,7 +19,10 @@
   <div id="instructions-screen" class="instructions-wrapper">
     <div class="instructions-card">
       <div class="instructions-header">
-        <span class="pill-tag-white">OFFICIAL CBT EXAM SIMULATOR</span>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <span class="pill-tag-white">OFFICIAL CBT EXAM SIMULATOR</span>
+          <button id="theme-toggle-btn" class="btn-theme-toggle" style="font-size:0.78rem; padding:4px 10px;">🌙 Dark</button>
+        </div>
         <h1 id="inst-paper-title">Loading Exam Paper...</h1>
         <p id="inst-paper-subtitle">国際交流基金日本語基礎テスト (JFT-Basic)</p>
       </div>
@@ -69,7 +76,7 @@
 
         <div class="candidate-entry-box">
           <div class="form-group">
-            <label for="candidate-name-input">අපේක්ෂකයාගේ නම (Candidate Name):</label>
+            <label for="candidate-name-input">අපේක්ෂකයාගේ නම (Candidate Name for Certificate &amp; Leaderboard):</label>
             <input type="text" id="candidate-name-input" placeholder="ඔබේ නම ඇතුළත් කරන්න (උදා: S. Wickramanayaka)" required />
           </div>
           <div class="entry-actions">
@@ -114,13 +121,17 @@
 
         <div class="q-bottombar">
           <button class="btn-nav" id="btn-prev-q">◀ Previous</button>
-          <button class="btn-review-mark" id="btn-mark-q">☆ Mark for Review (පසුව බැලීමට)</button>
+          <button class="btn-review-mark" id="btn-mark-q">☆ Mark for Review</button>
           <button class="btn-nav btn-nav-primary" id="btn-next-q">Next ▶</button>
         </div>
       </main>
 
-      <aside class="navigator-panel">
-        <div class="nav-header">Question Navigator (1 – 50)</div>
+      <!-- Desktop Sidebar & Mobile Drawer Navigator -->
+      <aside class="navigator-panel" id="navigator-drawer">
+        <div class="nav-header-row">
+          <span class="nav-header">Question Navigator (1 – 50)</span>
+          <button class="btn-close-drawer" id="btn-close-nav-drawer">✕</button>
+        </div>
 
         <div class="nav-legend">
           <div><span class="dot unanswered"></span> Unanswered</div>
@@ -132,24 +143,51 @@
         <div id="nav-grid-sections"></div>
       </aside>
     </div>
+
+    <!-- Mobile Floating Question Navigator Button -->
+    <button class="mobile-float-nav-btn" id="btn-mobile-nav-toggle">
+      🔢 Questions (<span id="mobile-answered-count">0/50</span>)
+    </button>
   </div>
 
-  <!-- ================= 3. RESULT & SINHALA REVIEW SCREEN ================= -->
+  <!-- ================= 3. RESULT, ANIMATED GAUGE & CERTIFICATE SCREEN ================= -->
   <div id="result-dashboard" class="result-wrapper" style="display: none;">
     <div class="result-summary-card">
       <div class="result-top">
         <p class="result-paper-label" id="res-paper-name">JFT-Basic Mock Exam</p>
         <p class="result-candidate-label" id="res-candidate-label"></p>
+
+        <!-- Animated Circular SVG Score Gauge -->
+        <div class="score-gauge-wrap">
+          <svg class="score-ring" width="168" height="168" viewBox="0 0 168 168">
+            <circle class="score-ring-bg" cx="84" cy="84" r="72" />
+            <circle class="score-ring-fill" id="score-ring-progress" cx="84" cy="84" r="72" />
+          </svg>
+          <div class="score-gauge-center">
+            <div class="score-big" id="res-score-big">0</div>
+            <div class="score-max" id="res-score-max">/ 250</div>
+          </div>
+        </div>
+
         <div id="res-pass-badge" class="pass-pill pass">PASS (合格)</div>
-        <div class="score-big" id="res-score-big">0 <span>/ 250</span></div>
         <p class="score-sub" id="res-score-sub"></p>
-        <p id="res-save-status" style="margin-top:8px; font-size:0.85rem; color:#15803d; font-weight:600;"></p>
+        <p id="res-save-status" style="margin-top:8px; font-size:0.85rem; color:var(--emerald); font-weight:700;"></p>
+      </div>
+
+      <!-- Downloadable Pass Certificate Badge (Shown when Passed) -->
+      <div id="certificate-promo-box" class="certificate-box" style="display: none;">
+        <div class="cert-preview">
+          <span class="cert-ribbon">🏅 OFFICIAL MOCK PASS BADGE</span>
+          <h4 id="cert-user-name">Candidate Name</h4>
+          <p id="cert-details">Passed JFT-Basic (A2) Mock Exam with 225/250</p>
+        </div>
+        <button id="btn-download-cert" class="btn-emerald">📥 Download Pass Badge (PNG)</button>
       </div>
 
       <div class="section-scores-grid" id="res-sections-grid"></div>
 
       <div class="result-top-actions">
-        <a href="index.html" class="btn-secondary">← Back to All Papers</a>
+        <a href="index.html" class="btn-secondary">← Back to Leaderboard &amp; Papers</a>
         <button class="btn-primary" id="btn-retake-exam">↻ Retake This Paper</button>
       </div>
     </div>
@@ -157,7 +195,7 @@
     <div class="review-toolbar">
       <h3>Detailed Answer Review &amp; Sinhala Explanations</h3>
       <div class="filter-group">
-        <button class="filter-chip active" data-filter="all">All (50)</button>
+        <button class="filter-chip active" data-filter="all">All</button>
         <button class="filter-chip" data-filter="wrong">Incorrect Only</button>
         <button class="filter-chip" data-filter="marked">Marked for Review</button>
       </div>

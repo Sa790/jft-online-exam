@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,71 +8,129 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
+  <script>
+    // Apply saved theme immediately to prevent flash
+    const savedTheme = localStorage.getItem("jft_theme") || "light";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+  </script>
 </head>
 <body>
 
-  <!-- Top Header -->
-  <header class="site-header">
+  <!-- Top Navbar -->
+  <header class="site-header gamified-header">
     <div class="container header-inner">
       <div class="brand">
-        <div class="brand-logo">JFT</div>
+        <div class="brand-logo">⛩️ JFT</div>
         <div>
-          <h1>JFT Online Exam</h1>
-          <p>国際交流基金日本語基礎テスト (CBT Mock Portal)</p>
+          <h1>JFT ONLINE EXAM <span class="version-pill">CBT v2.0</span></h1>
+          <p>国際交流基金日本語基礎テスト • A2 Mock Portal</p>
         </div>
       </div>
       <div class="header-actions">
-        <span class="header-badge">A2 Level • Official CBT</span>
+        <button id="theme-toggle-btn" class="btn-theme-toggle" title="Switch Dark/Light Mode">
+          🌙 Dark
+        </button>
         <a href="admin.html" class="btn-admin-link">Admin Panel</a>
       </div>
     </div>
   </header>
 
-  <!-- Hero Section -->
-  <section class="hero-section">
-    <div class="container">
-      <div class="hero-card">
-        <div class="hero-text">
-          <span class="pill-tag">Japan Foundation Test for Basic Japanese</span>
-          <h2>සැබෑ JFT-Basic පරිගණක විභාග අත්දැකීම</h2>
-          <p>
-            ජපානයේ රැකියා (SSW) සඳහා අවශ්‍ය <strong>JFT-Basic (A2 මට්ටම)</strong> විභාගයට පෙරහුරුවක් ලෙස,
-            සැබෑ CBT මෘදුකාංගයේ නීති සහ ආකෘතියට 100% සමානව සකස් කළ ආදර්ශ ප්‍රශ්න පත්‍ර මෙහි අඩංගු වේ.
-          </p>
+  <!-- Gamified Hero Banner -->
+  <section class="hero-gamified">
+    <div class="container hero-gamified-inner">
+      <div class="hero-left">
+        <span class="glow-pill">⚡ OFFICIAL CBT FORMAT • A2 LEVEL</span>
+        <h2>MASTER THE JFT-BASIC (A2) EXAM</h2>
+        <p>
+          ජපානයේ SSW රැකියා සඳහා අවශ්‍ය <strong>JFT-Basic</strong> විභාගයට සැබෑ CBT පරිගණක තිරයෙන්ම පුහුණු වන්න.
+          සෑම ප්‍රශ්නයකටම සිංහල පැහැදිලි කිරීම් සහිතයි.
+        </p>
+      </div>
+
+      <div class="hero-right-metrics">
+        <div class="glass-stat">
+          <span class="g-num">50</span>
+          <span class="g-lbl">Questions</span>
         </div>
-        <div class="hero-stats">
-          <div class="stat-box">
-            <span class="stat-num">50</span>
-            <span class="stat-label">ප්‍රශ්න (Questions)</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-num">60 min</span>
-            <span class="stat-label">කාලය (Duration)</span>
-          </div>
-          <div class="stat-box">
-            <span class="stat-num">200 / 250</span>
-            <span class="stat-label">සමත් ලකුණු (Pass)</span>
-          </div>
+        <div class="glass-stat">
+          <span class="g-num">60</span>
+          <span class="g-lbl">Minutes</span>
         </div>
+        <div class="glass-stat">
+          <span class="g-num">200/250</span>
+          <span class="g-lbl">Pass Mark</span>
+        </div>
+        <a href="#papers-section" class="btn-hero-cta">⚡ Start Mock Test</a>
       </div>
     </div>
   </section>
 
-  <!-- Papers Grid -->
-  <main class="container main-content">
-    <div class="section-heading">
-      <h3>Available Practice Papers (ප්‍රශ්න පත්‍ර ලැයිස්තුව)</h3>
-      <p>ඔබට පිළිතුරු සැපයීමට අවශ්‍ය ප්‍රශ්න පත්‍රය තෝරා <strong>"Start Exam"</strong> ක්ලික් කරන්න.</p>
-    </div>
+  <!-- Main 2-Column Workspace: Papers Grid + Live Leaderboard -->
+  <main id="papers-section" class="container main-content">
+    <div class="portal-layout">
 
-    <div id="papers-grid" class="papers-grid">
-      <div class="loading-box">Loading exam papers from cloud...</div>
+      <!-- Left Column: Practice Test Papers -->
+      <div class="portal-main">
+        <div class="section-heading-row">
+          <div>
+            <h3>🎯 Practice Test Papers (模擬試験)</h3>
+            <p>පහත ප්‍රශ්න පත්‍ර වලින් එකක් තෝරා විභාගය ආරම්භ කරන්න.</p>
+          </div>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div class="category-tabs" id="paper-category-tabs">
+          <button class="cat-tab active" data-cat="all">All Papers</button>
+          <button class="cat-tab" data-cat="full">Full Mock Exams (50 Qs)</button>
+          <button class="cat-tab" data-cat="mini">Mini / Section Tests</button>
+        </div>
+
+        <div id="papers-grid" class="papers-grid">
+          <div class="loading-box">Loading exam papers from cloud...</div>
+        </div>
+      </div>
+
+      <!-- Right Sidebar: Live Top Scorers & Quick Stats -->
+      <aside class="portal-sidebar">
+        <!-- Live Leaderboard Card -->
+        <div class="sidebar-card">
+          <div class="sidebar-card-head">
+            <h4>🏆 LIVE TOP SCORERS</h4>
+            <span class="live-dot">LIVE</span>
+          </div>
+          <div id="leaderboard-list" class="leaderboard-list">
+            <div class="lb-empty">Loading top scores...</div>
+          </div>
+        </div>
+
+        <!-- Quick Portal Stats Card -->
+        <div class="sidebar-card">
+          <div class="sidebar-card-head">
+            <h4>📊 PORTAL QUICK STATS</h4>
+          </div>
+          <div class="quick-stats-list">
+            <div class="qs-row">
+              <span>Available Papers</span>
+              <strong id="stat-total-papers">--</strong>
+            </div>
+            <div class="qs-row">
+              <span>Total Exam Attempts</span>
+              <strong id="stat-total-attempts">--</strong>
+            </div>
+            <div class="qs-row">
+              <span>Student Pass Rate</span>
+              <strong id="stat-pass-rate" style="color: var(--emerald);">--</strong>
+            </div>
+          </div>
+        </div>
+      </aside>
+
     </div>
   </main>
 
   <footer class="site-footer">
     <div class="container">
-      <p>JFT Online Exam Simulator — Powered by Firebase &amp; GitHub Pages</p>
+      <p>JFT Online Exam Simulator — Gamified CBT Portal • Powered by Firebase &amp; GitHub Pages</p>
     </div>
   </footer>
 
@@ -80,101 +138,193 @@
     import { db } from "./firebase-config.js";
     import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-    async function loadPapers() {
-      const grid = document.getElementById("papers-grid");
-      let renderedFromFirestore = false;
+    let allPapersData = [];
+    let attemptCountsMap = {};
 
-      // 1. Try loading published papers from Firestore
+    /* ================= DARK / LIGHT THEME TOGGLE ================= */
+    const themeBtn = document.getElementById("theme-toggle-btn");
+    function updateThemeBtnLabel() {
+      const current = document.documentElement.getAttribute("data-theme");
+      themeBtn.textContent = current === "dark" ? "☀️ Light" : "🌙 Dark";
+    }
+    updateThemeBtnLabel();
+
+    themeBtn.addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme");
+      const next = current === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("jft_theme", next);
+      updateThemeBtnLabel();
+    });
+
+    /* ================= LOAD LEADERBOARD & STATS ================= */
+    async function loadLeaderboardAndStats() {
+      const lbContainer = document.getElementById("leaderboard-list");
+      try {
+        const snap = await getDocs(collection(db, "results"));
+        const results = [];
+        snap.forEach(d => results.push(d.data()));
+
+        // Count attempts per paperId
+        attemptCountsMap = {};
+        let passedCount = 0;
+
+        results.forEach(r => {
+          const pid = r.paperId || "unknown";
+          attemptCountsMap[pid] = (attemptCountsMap[pid] || 0) + 1;
+          if (r.passed || (r.score >= 200)) passedCount++;
+        });
+
+        // Update Quick Stats
+        document.getElementById("stat-total-attempts").textContent = results.length.toLocaleString();
+        const passRate = results.length > 0 ? Math.round((passedCount / results.length) * 100) : 0;
+        document.getElementById("stat-pass-rate").textContent = results.length > 0 ? `${passRate}%` : "N/A";
+
+        if (results.length === 0) {
+          lbContainer.innerHTML = `<div class="lb-empty">Be the first to score 200+ and top the leaderboard!</div>`;
+          return;
+        }
+
+        // Sort highest score first
+        results.sort((a, b) => (b.score || 0) - (a.score || 0));
+        const top5 = results.slice(0, 5);
+
+        lbContainer.innerHTML = "";
+        top5.forEach((item, idx) => {
+          const rankIcon = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `#${idx + 1}`;
+          const row = document.createElement("div");
+          row.className = "lb-row";
+          row.innerHTML = `
+            <div class="lb-user">
+              <span class="lb-rank">${rankIcon}</span>
+              <div>
+                <div class="lb-name">${escapeHtml(item.candidateName || "Candidate")}</div>
+                <div class="lb-paper">${escapeHtml(item.paperTitle || "JFT-Basic")}</div>
+              </div>
+            </div>
+            <div class="lb-score">${item.score}<span>/${item.maxScore || 250}</span></div>
+          `;
+          lbContainer.appendChild(row);
+        });
+      } catch (err) {
+        console.warn("Leaderboard read restricted or offline:", err);
+        lbContainer.innerHTML = `<div class="lb-empty">Complete an exam to see live scores!</div>`;
+        document.getElementById("stat-total-attempts").textContent = "Live";
+        document.getElementById("stat-pass-rate").textContent = "200+ Pass";
+      }
+    }
+
+    /* ================= LOAD PAPERS (FIRESTORE + FALLBACK) ================= */
+    async function loadPapers() {
+      await loadLeaderboardAndStats();
+      const grid = document.getElementById("papers-grid");
+      let loadedFromCloud = false;
+
       try {
         const q = query(collection(db, "papers"), where("status", "==", "published"));
         const snap = await getDocs(q);
 
         if (!snap.empty) {
-          const papersList = [];
           snap.forEach(docSnap => {
-            papersList.push({ docId: docSnap.id, ...docSnap.data() });
+            const d = docSnap.data();
+            const qCount = Array.isArray(d.questions) ? d.questions.length : (d.questionsCount || 50);
+            allPapersData.push({
+              id: docSnap.id,
+              isCloud: true,
+              title: d.title,
+              subtitle: d.subtitle || "JFT-Basic Official Format Mock Exam",
+              level: d.level || "A2",
+              questionsCount: qCount,
+              durationMinutes: d.durationMinutes || 60,
+              passScore: d.passScore || 200,
+              totalScore: qCount * (d.pointsPerQuestion || 5),
+              createdAtSec: d.createdAt?.seconds || 0
+            });
           });
-
-          // Sort newest first if createdAt exists
-          papersList.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-
-          grid.innerHTML = "";
-          papersList.forEach(paper => {
-            const qCount = Array.isArray(paper.questions) ? paper.questions.length : (paper.questionsCount || 50);
-            const dur = paper.durationMinutes || 60;
-            const pass = paper.passScore || 200;
-            const total = qCount * (paper.pointsPerQuestion || 5);
-
-            const card = document.createElement("div");
-            card.className = "paper-card";
-            card.innerHTML = `
-              <div class="paper-card-top">
-                <span class="paper-level-badge">${paper.level || "A2 Level"}</span>
-                <span class="paper-id-tag">LIVE CBT</span>
-              </div>
-              <h4>${escapeHtml(paper.title)}</h4>
-              <p class="paper-subtitle">${escapeHtml(paper.subtitle || "JFT-Basic Official Format Mock Exam")}</p>
-              <div class="paper-meta">
-                <span>📝 ${qCount} Questions</span>
-                <span>⏱ ${dur} Mins</span>
-                <span>🎯 Pass: ${pass}/${total}</span>
-              </div>
-              <a href="exam.html?id=${encodeURIComponent(paper.docId)}" class="btn-primary btn-block">
-                Start Exam (試験開始) →
-              </a>
-            `;
-            grid.appendChild(card);
-          });
-          renderedFromFirestore = true;
+          allPapersData.sort((a, b) => b.createdAtSec - a.createdAtSec);
+          loadedFromCloud = true;
         }
-      } catch (firebaseErr) {
-        console.warn("Firestore unavailable or unconfigured, falling back to papers/list.json:", firebaseErr);
+      } catch (err) {
+        console.warn("Firestore fallback triggered:", err);
       }
 
-      // 2. Fallback to local papers/list.json if Firestore has no published papers
-      if (!renderedFromFirestore) {
+      if (!loadedFromCloud) {
         try {
           const res = await fetch("papers/list.json");
-          if (!res.ok) throw new Error("No published papers found in Firestore or papers/list.json.");
-          const fallbackPapers = await res.json();
-
-          grid.innerHTML = "";
-          fallbackPapers.forEach(paper => {
-            const card = document.createElement("div");
-            card.className = "paper-card";
-            card.innerHTML = `
-              <div class="paper-card-top">
-                <span class="paper-level-badge">${paper.level}</span>
-                <span class="paper-id-tag">${paper.code || "LOCAL"}</span>
-              </div>
-              <h4>${escapeHtml(paper.title)}</h4>
-              <p class="paper-subtitle">${escapeHtml(paper.subtitle)}</p>
-              <div class="paper-meta">
-                <span>📝 ${paper.questionsCount} Questions</span>
-                <span>⏱ ${paper.durationMinutes} Mins</span>
-                <span>🎯 Pass: ${paper.passScore}/${paper.totalScore}</span>
-              </div>
-              <a href="exam.html?paper=${encodeURIComponent(paper.id)}" class="btn-primary btn-block">
-                Start Exam (試験開始) →
-              </a>
-            `;
-            grid.appendChild(card);
-          });
-        } catch (fallbackErr) {
-          grid.innerHTML = `
-            <div class="error-box">
-              <strong>No Papers Available:</strong> Please log in to the <a href="admin.html">Admin Panel</a> to publish your first exam paper.
-            </div>
-          `;
+          if (res.ok) {
+            const list = await res.json();
+            allPapersData = list.map(p => ({ ...p, isCloud: false }));
+          }
+        } catch (e) {
+          console.error(e);
         }
       }
+
+      document.getElementById("stat-total-papers").textContent = allPapersData.length;
+      renderPaperCards("all");
     }
 
+    function renderPaperCards(filterCat) {
+      const grid = document.getElementById("papers-grid");
+      const filtered = allPapersData.filter(p => {
+        if (filterCat === "full") return p.questionsCount >= 40;
+        if (filterCat === "mini") return p.questionsCount < 40;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="loading-box">No papers found in this category.</div>`;
+        return;
+      }
+
+      grid.innerHTML = "";
+      filtered.forEach((paper, idx) => {
+        const isFull = paper.questionsCount >= 40;
+        const badgeClass = idx === 0 ? "badge-new" : isFull ? "badge-full" : "badge-mini";
+        const badgeText = idx === 0 ? "🔥 NEW" : isFull ? "⚡ FULL MOCK" : "🎯 SECTION TEST";
+        const attempts = attemptCountsMap[paper.id] || 0;
+        const linkHref = paper.isCloud
+          ? `exam.html?id=${encodeURIComponent(paper.id)}`
+          : `exam.html?paper=${encodeURIComponent(paper.id)}`;
+
+        const card = document.createElement("div");
+        card.className = "paper-card gamified-card";
+        card.innerHTML = `
+          <div>
+            <div class="paper-card-top">
+              <span class="paper-level-badge">${escapeHtml(paper.level)} LEVEL</span>
+              <span class="glow-badge ${badgeClass}">${badgeText}</span>
+            </div>
+            <h4>${escapeHtml(paper.title)}</h4>
+            <p class="paper-subtitle">${escapeHtml(paper.subtitle)}</p>
+          </div>
+          <div>
+            <div class="paper-meta">
+              <span>📝 ${paper.questionsCount} Qs</span>
+              <span>⏱ ${paper.durationMinutes} Mins</span>
+              <span>🎯 Pass: ${paper.passScore}/${paper.totalScore}</span>
+            </div>
+            <div class="card-bottom-row">
+              <span class="attempt-count">👥 ${attempts > 0 ? `${attempts} Attempts` : "Ready to Attempt"}</span>
+              <a href="${linkHref}" class="btn-primary btn-sm-cta">Start Exam →</a>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    // Category Tabs Click
+    document.querySelectorAll(".cat-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".cat-tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        renderPaperCards(tab.dataset.cat);
+      });
+    });
+
     function escapeHtml(str) {
-      return String(str || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
+      return String(str || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
     document.addEventListener("DOMContentLoaded", loadPapers);
