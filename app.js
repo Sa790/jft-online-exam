@@ -27,7 +27,7 @@ let isSubmitted = false;
 let audioProgressTimer = null;
 
 const params = new URLSearchParams(window.location.search);
-const paperId = params.get("paperId");
+const paperId = params.get("id") || params.get("paperId");
 
 async function initExamPortal() {
   if (!paperId) {
