@@ -305,10 +305,31 @@ document.getElementById("btn-flag-question").addEventListener("click", () => {
   renderQuestion(currentIndex);
 });
 
-/* ================= AUDIO PLAYBACK (2-PLAY CBT LIMIT + JAPANESE TTS) ================= */
+/* ================= AUDIO PLAYBACK (2-PLAY CBT LIMIT + RELIABLE JAPANESE VOICE) ================= */
+let cachedJaVoices = [];
+let activeAudioEl = null;
+let isAudioCancelled = false;
+
+function loadJapaneseVoices() {
+  if (!("speechSynthesis" in window)) return;
+  const allVoices = window.speechSynthesis.getVoices();
+  cachedJaVoices = allVoices.filter(v => v.lang && v.lang.toLowerCase().includes("ja"));
+}
+
+if ("speechSynthesis" in window) {
+  loadJapaneseVoices();
+  window.speechSynthesis.onvoiceschanged = loadJapaneseVoices;
+}
+
 function stopAllAudio() {
+  isAudioCancelled = true;
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
+  }
+  if (activeAudioEl) {
+    activeAudioEl.pause();
+    activeAudioEl.currentTime = 0;
+    activeAudioEl = null;
   }
   if (audioProgressTimer) {
     clearInterval(audioProgressTimer);
@@ -316,10 +337,61 @@ function stopAllAudio() {
   }
 }
 
-document.getElementById("btn-play-audio").addEventListener("click", () => {
+function speakLineWithTTS(text, isMale, voiceList) {
+  return new Promise((resolve) => {
+    if (isAudioCancelled) return resolve();
+
+    // 1. Use Browser Japanese TTS if available
+    if ("speechSynthesis" in window && voiceList.length > 0) {
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "ja-JP";
+      utter.rate = 0.92;
+
+      if (voiceList.length > 1) {
+        utter.voice = isMale ? voiceList[0] : voiceList[1];
+      } else {
+        utter.voice = voiceList[0];
+        utter.pitch = isMale ? 0.85 : 1.18;
+      }
+
+      // Safety timeout in case browser hangs on onend
+      const maxWait = Math.max(4000, text.length * 260);
+      const fallbackTimer = setTimeout(() => {
+        window.speechSynthesis.cancel();
+        resolve();
+      }, maxWait);
+
+      utter.onend = () => {
+        clearTimeout(fallbackTimer);
+        setTimeout(resolve, 250);
+      };
+      utter.onerror = () => {
+        clearTimeout(fallbackTimer);
+        resolve();
+      };
+
+      window.speechSynthesis.speak(utter);
+      return;
+    }
+
+    // 2. Fallback: Online Japanese TTS audio stream if PC lacks Japanese Voice Pack
+    const encoded = encodeURIComponent(text);
+    const ttsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ja&q=${encoded}`;
+    const audio = new Audio(ttsUrl);
+    activeAudioEl = audio;
+    audio.onended = () => setTimeout(resolve, 250);
+    audio.onerror = () => resolve();
+    audio.play().catch(() => resolve());
+  });
+}
+
+document.getElementById("btn-play-audio").addEventListener("click", async () => {
   const q = currentPaper.questions[currentIndex];
   const used = audioPlayCounts[currentIndex] || 0;
   if (used >= 2) return;
+
+  stopAllAudio();
+  isAudioCancelled = false;
 
   audioPlayCounts[currentIndex] = used + 1;
   const left = 2 - audioPlayCounts[currentIndex];
@@ -329,42 +401,56 @@ document.getElementById("btn-play-audio").addEventListener("click", () => {
   document.getElementById("cbt-speaker-label").textContent = "Listening...";
 
   const barFill = document.getElementById("cbt-audio-bar-fill");
-  barFill.style.width = "0%";
+  barFill.style.width = "5%";
 
-  if ("speechSynthesis" in window && q.audioScript) {
-    window.speechSynthesis.cancel();
-    const lines = q.audioScript.split("\n").filter(l => l.trim() !== "");
-    const voices = window.speechSynthesis.getVoices().filter(v => v.lang.includes("ja"));
+  const finishPlaybackUI = () => {
+    clearInterval(audioProgressTimer);
+    barFill.style.width = "100%";
+    document.getElementById("audio-status-text").textContent = "再生済み Played";
+    document.getElementById("cbt-speaker-label").textContent = "Finished";
+    if (left > 0) {
+      document.getElementById("btn-play-audio").disabled = false;
+    }
+  };
 
-    let pct = 5;
-    audioProgressTimer = setInterval(() => {
-      pct = Math.min(95, pct + 4);
-      barFill.style.width = `${pct}%`;
-    }, 350);
+  // Option A: If question has a direct MP3/Audio URL
+  if (q.audioUrl) {
+    const audio = new Audio(q.audioUrl);
+    activeAudioEl = audio;
+    audio.ontimeupdate = () => {
+      if (audio.duration) {
+        barFill.style.width = `${Math.min(100, (audio.currentTime / audio.duration) * 100)}%`;
+      }
+    };
+    audio.onended = finishPlaybackUI;
+    audio.onerror = () => {
+      alert("Audio file could not be loaded.");
+      finishPlaybackUI();
+    };
+    audio.play().catch(finishPlaybackUI);
+    return;
+  }
 
-    lines.forEach((line, i) => {
+  // Option B: Play Japanese audioScript sequentially line-by-line
+  if (q.audioScript) {
+    loadJapaneseVoices();
+    const lines = q.audioScript.split("\n").map(l => l.trim()).filter(Boolean);
+
+    for (let i = 0; i < lines.length; i++) {
+      if (isAudioCancelled) return;
+      const line = lines[i];
+      const isMale = /^(男|A)[：:]/.test(line);
       const cleanText = line.replace(/^(男|女|A|B)[：:]\s*/, "");
-      const utter = new SpeechSynthesisUtterance(cleanText);
-      utter.lang = "ja-JP";
-      utter.rate = 0.94;
-      if (voices.length > 1) {
-        utter.voice = line.startsWith("男") ? voices[0] : voices[1];
-      } else if (voices.length === 1) {
-        utter.voice = voices[0];
-        utter.pitch = line.startsWith("男") ? 0.85 : 1.18;
-      }
 
-      if (i === lines.length - 1) {
-        utter.onend = () => {
-          clearInterval(audioProgressTimer);
-          barFill.style.width = "100%";
-          document.getElementById("audio-status-text").textContent = "再生済み Played";
-          document.getElementById("cbt-speaker-label").textContent = "Finished";
-          if (left > 0) document.getElementById("btn-play-audio").disabled = false;
-        };
-      }
-      window.speechSynthesis.speak(utter);
-    });
+      barFill.style.width = `${Math.round(((i + 0.5) / lines.length) * 100)}%`;
+      await speakLineWithTTS(cleanText, isMale, cachedJaVoices);
+    }
+
+    if (!isAudioCancelled) {
+      finishPlaybackUI();
+    }
+  } else {
+    finishPlaybackUI();
   }
 });
 
