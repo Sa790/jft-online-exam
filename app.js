@@ -1,0 +1,516 @@
+const SECTIONS_META = {
+  1: { badge: "Section 1", name: "Script and Vocabulary / 文字と語彙" },
+  2: { badge: "Section 2", name: "Conversation and Expression / 会話と表現" },
+  3: { badge: "Section 3", name: "Listening Comprehension / 聴解" },
+  4: { badge: "Section 4", name: "Reading Comprehension / 読解" }
+};
+
+let paperData = null;
+let questions = [];
+let currentIndex = 0;
+let userAnswers = [];
+let markedQuestions = [];
+let audioPlayCounts = [];
+let candidateName = "JFT Candidate";
+let secondsLeft = 3600;
+let timerId = null;
+let activeAudio = null;
+
+/* ================= INITIALIZE PAPER FROM URL ================= */
+async function initExamPage() {
+  const params = new URLSearchParams(window.location.search);
+  const paperId = params.get("paper") || "paper1";
+
+  try {
+    const response = await fetch(`papers/${encodeURIComponent(paperId)}.json`);
+    if (!response.ok) throw new Error(`Could not load papers/${paperId}.json`);
+    paperData = await response.json();
+    questions = paperData.questions || [];
+
+    document.getElementById("inst-paper-title").textContent = paperData.title || "JFT-Basic Mock Exam";
+    document.getElementById("inst-paper-subtitle").textContent = paperData.subtitle || "国際交流基金日本語基礎テスト";
+
+    const startBtn = document.getElementById("btn-begin-exam");
+    startBtn.disabled = false;
+    startBtn.addEventListener("click", beginExam);
+  } catch (err) {
+    document.getElementById("inst-paper-title").textContent = "Error Loading Paper";
+    document.getElementById("inst-paper-subtitle").textContent = err.message;
+  }
+
+  bindGlobalEvents();
+}
+
+function bindGlobalEvents() {
+  document.getElementById("btn-prev-q").addEventListener("click", () => {
+    if (currentIndex > 0) renderQuestion(currentIndex - 1);
+  });
+
+  document.getElementById("btn-next-q").addEventListener("click", () => {
+    if (currentIndex < questions.length - 1) {
+      renderQuestion(currentIndex + 1);
+    } else {
+      openSubmitModal();
+    }
+  });
+
+  document.getElementById("btn-mark-q").addEventListener("click", () => {
+    markedQuestions[currentIndex] = !markedQuestions[currentIndex];
+    renderQuestion(currentIndex);
+  });
+
+  document.getElementById("btn-open-submit").addEventListener("click", openSubmitModal);
+  document.getElementById("btn-cancel-submit").addEventListener("click", () => {
+    document.getElementById("submit-confirm-modal").style.display = "none";
+  });
+  document.getElementById("btn-confirm-submit").addEventListener("click", finalizeExam);
+  document.getElementById("btn-retake-exam").addEventListener("click", retakeCurrentPaper);
+
+  document.querySelectorAll(".filter-chip").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".filter-chip").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderReviewItems(btn.dataset.filter);
+    });
+  });
+
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+  }
+}
+
+/* ================= START & COUNTDOWN TIMER ================= */
+function beginExam() {
+  const nameVal = document.getElementById("candidate-name-input").value.trim();
+  candidateName = nameVal || "JFT Candidate";
+
+  userAnswers = new Array(questions.length).fill(null);
+  markedQuestions = new Array(questions.length).fill(false);
+  audioPlayCounts = new Array(questions.length).fill(0);
+  secondsLeft = (paperData.durationMinutes || 60) * 60;
+
+  document.getElementById("topbar-candidate").textContent = `Candidate: ${candidateName}`;
+  document.getElementById("instructions-screen").style.display = "none";
+  document.getElementById("cbt-exam-screen").style.display = "flex";
+
+  buildNavigatorGrid();
+  renderQuestion(0);
+  startCountdown();
+}
+
+function startCountdown() {
+  clearInterval(timerId);
+  updateTimerUI();
+
+  timerId = setInterval(() => {
+    secondsLeft--;
+    updateTimerUI();
+
+    if (secondsLeft <= 300) {
+      document.getElementById("cbt-timer-box").classList.add("timer-warning");
+    }
+
+    if (secondsLeft <= 0) {
+      clearInterval(timerId);
+      alert("Time is up! Your exam is being submitted automatically.");
+      finalizeExam();
+    }
+  }, 1000);
+}
+
+function updateTimerUI() {
+  const m = Math.floor(secondsLeft / 60);
+  const s = secondsLeft % 60;
+  document.getElementById("cbt-timer-text").textContent =
+    `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+/* ================= RENDER QUESTION ================= */
+function renderQuestion(idx) {
+  stopAudioPlayback();
+  currentIndex = idx;
+  const q = questions[idx];
+
+  const secMeta = SECTIONS_META[q.section];
+  document.getElementById("topbar-sec-badge").textContent = secMeta.badge;
+  document.getElementById("topbar-sec-title").textContent = secMeta.name;
+  document.getElementById("q-counter-label").textContent = `Question ${q.id} / ${questions.length}`;
+
+  updateQuestionStateBadge();
+
+  document.getElementById("q-instruction-box").textContent = q.instruction;
+  document.getElementById("q-prompt-box").innerHTML = q.prompt;
+
+  const mediaBox = document.getElementById("q-extra-media");
+  mediaBox.innerHTML = "";
+
+  // Section 3: Listening Audio Player (Max 2 Plays)
+  if (q.section === 3) {
+    const used = audioPlayCounts[idx];
+    const left = Math.max(0, 2 - used);
+    const locked = left === 0;
+
+    mediaBox.innerHTML = `
+      <div class="audio-box">
+        <button class="btn-audio-play" id="btn-play-clip" ${locked ? "disabled" : ""}>
+          🔊 Play Audio (音声再生)
+        </button>
+        <div class="plays-badge ${locked ? "locked" : ""}" id="plays-remaining-badge">
+          Plays remaining: ${left}/2 ${locked ? "(Locked)" : ""}
+        </div>
+      </div>
+    `;
+
+    const playBtn = document.getElementById("btn-play-clip");
+    if (playBtn && !locked) {
+      playBtn.addEventListener("click", () => handlePlayAudio(idx));
+    }
+  }
+
+  // Section 4: Reading Passage Box
+  if (q.section === 4 && q.passage) {
+    mediaBox.innerHTML = `<div class="reading-box">${q.passage}</div>`;
+  }
+
+  // Options
+  const optionsBox = document.getElementById("q-options-box");
+  optionsBox.innerHTML = "";
+  q.options.forEach((opt, optIdx) => {
+    const isChosen = userAnswers[idx] === optIdx;
+    const label = document.createElement("label");
+    label.className = `option-row ${isChosen ? "selected" : ""}`;
+    label.innerHTML = `
+      <input type="radio" name="cbt_opt" value="${optIdx}" ${isChosen ? "checked" : ""} />
+      <span>${optIdx + 1}. ${opt}</span>
+    `;
+    label.addEventListener("click", () => {
+      userAnswers[idx] = optIdx;
+      document.querySelectorAll(".option-row").forEach((row, rIdx) => {
+        row.classList.toggle("selected", rIdx === optIdx);
+        row.querySelector("input").checked = rIdx === optIdx;
+      });
+      updateQuestionStateBadge();
+      updateNavigatorStyles();
+    });
+    optionsBox.appendChild(label);
+  });
+
+  // Footer Controls
+  document.getElementById("btn-prev-q").disabled = idx === 0;
+  document.getElementById("btn-next-q").textContent =
+    idx === questions.length - 1 ? "Finish & Submit ▶" : "Next ▶";
+
+  const markBtn = document.getElementById("btn-mark-q");
+  markBtn.classList.toggle("active", markedQuestions[idx]);
+  markBtn.textContent = markedQuestions[idx]
+    ? "★ Marked for Review"
+    : "☆ Mark for Review (පසුව බැලීමට)";
+
+  updateNavigatorStyles();
+}
+
+function updateQuestionStateBadge() {
+  const badge = document.getElementById("q-state-badge");
+  if (markedQuestions[currentIndex]) {
+    badge.textContent = "Marked for Review";
+    badge.style.background = "#fef3c7";
+    badge.style.color = "#b45309";
+  } else if (userAnswers[currentIndex] !== null) {
+    badge.textContent = "Answered";
+    badge.style.background = "#dcfce7";
+    badge.style.color = "#15803d";
+  } else {
+    badge.textContent = "Unanswered";
+    badge.style.background = "#e2e8f0";
+    badge.style.color = "#475569";
+  }
+}
+
+/* ================= AUDIO / JAPANESE WEB SPEECH API (MAX 2 PLAYS) ================= */
+function stopAudioPlayback() {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  if (activeAudio) {
+    activeAudio.pause();
+    activeAudio = null;
+  }
+}
+
+function handlePlayAudio(idx) {
+  if (audioPlayCounts[idx] >= 2) return;
+
+  const q = questions[idx];
+  audioPlayCounts[idx]++;
+  const remaining = Math.max(0, 2 - audioPlayCounts[idx]);
+
+  const btn = document.getElementById("btn-play-clip");
+  const badge = document.getElementById("plays-remaining-badge");
+  if (btn) btn.disabled = true;
+  if (badge) badge.textContent = `Playing... (Plays remaining: ${remaining}/2)`;
+
+  // 1. Play MP3 if audioUrl is provided in JSON
+  if (q.audioUrl && q.audioUrl.trim() !== "") {
+    activeAudio = new Audio(q.audioUrl);
+    activeAudio.onended = () => completeAudioTurn(idx, remaining);
+    activeAudio.onerror = () => completeAudioTurn(idx, remaining);
+    activeAudio.play();
+    return;
+  }
+
+  // 2. Fallback to Japanese Web Speech API (ja-JP) with male/female voice differentiation
+  if (!("speechSynthesis" in window)) {
+    alert("Japanese Text-to-Speech is not supported in this browser.");
+    completeAudioTurn(idx, remaining);
+    return;
+  }
+
+  window.speechSynthesis.cancel();
+  const voices = window.speechSynthesis.getVoices();
+  const jaVoices = voices.filter(v => v.lang.toLowerCase().includes("ja"));
+  const defaultJaVoice = jaVoices[0] || null;
+
+  // Split by speaker prefixes (男： / 女：)
+  const segments = q.audioScript.split(/(?=男：|女：)/g).map(s => s.trim()).filter(Boolean);
+  let step = 0;
+
+  function speakSegment() {
+    if (step >= segments.length || currentIndex !== idx) {
+      completeAudioTurn(idx, remaining);
+      return;
+    }
+
+    const raw = segments[step];
+    const isFemale = raw.startsWith("女：");
+    const isMale = raw.startsWith("男：");
+    const textOnly = raw.replace(/^(男：|女：)/, "");
+
+    const utter = new SpeechSynthesisUtterance(textOnly);
+    utter.lang = "ja-JP";
+    if (defaultJaVoice) utter.voice = defaultJaVoice;
+
+    // Distinct pitch & speed for Male vs Female speakers
+    if (isFemale) {
+      utter.pitch = 1.24;
+      utter.rate = 0.95;
+    } else if (isMale) {
+      utter.pitch = 0.85;
+      utter.rate = 0.90;
+    } else {
+      utter.pitch = 1.0;
+      utter.rate = 0.92;
+    }
+
+    utter.onend = () => {
+      step++;
+      setTimeout(speakSegment, 320);
+    };
+    utter.onerror = () => completeAudioTurn(idx, remaining);
+
+    window.speechSynthesis.speak(utter);
+  }
+
+  speakSegment();
+}
+
+function completeAudioTurn(idx, remaining) {
+  if (currentIndex !== idx) return;
+  const btn = document.getElementById("btn-play-clip");
+  const badge = document.getElementById("plays-remaining-badge");
+
+  if (remaining > 0) {
+    if (btn) btn.disabled = false;
+    if (badge) badge.textContent = `Plays remaining: ${remaining}/2`;
+  } else {
+    if (btn) btn.disabled = true;
+    if (badge) {
+      badge.classList.add("locked");
+      badge.textContent = "Plays remaining: 0/2 (Locked)";
+    }
+  }
+}
+
+/* ================= NAVIGATOR GRID ================= */
+function buildNavigatorGrid() {
+  const container = document.getElementById("nav-grid-sections");
+  container.innerHTML = "";
+
+  const sectionGroups = [
+    { sec: 1, title: "Sec 1: Vocabulary (1–15)" },
+    { sec: 2, title: "Sec 2: Conversation (16–30)" },
+    { sec: 3, title: "Sec 3: Listening (31–40)" },
+    { sec: 4, title: "Sec 4: Reading (41–50)" }
+  ];
+
+  sectionGroups.forEach(group => {
+    const wrap = document.createElement("div");
+    wrap.className = "nav-sec-block";
+
+    const heading = document.createElement("div");
+    heading.className = "nav-sec-title";
+    heading.textContent = group.title;
+    wrap.appendChild(heading);
+
+    const grid = document.createElement("div");
+    grid.className = "nav-numbers-grid";
+
+    questions.forEach((q, idx) => {
+      if (q.section === group.sec) {
+        const btn = document.createElement("button");
+        btn.className = "num-btn";
+        btn.id = `nav-q-${idx}`;
+        btn.textContent = q.id;
+        btn.addEventListener("click", () => renderQuestion(idx));
+        grid.appendChild(btn);
+      }
+    });
+
+    wrap.appendChild(grid);
+    container.appendChild(wrap);
+  });
+}
+
+function updateNavigatorStyles() {
+  questions.forEach((_, idx) => {
+    const btn = document.getElementById(`nav-q-${idx}`);
+    if (!btn) return;
+    btn.className = "num-btn";
+    if (markedQuestions[idx]) {
+      btn.classList.add("marked");
+    } else if (userAnswers[idx] !== null) {
+      btn.classList.add("answered");
+    }
+    if (idx === currentIndex) {
+      btn.classList.add("current");
+    }
+  });
+}
+
+/* ================= SUBMIT & RESULTS ================= */
+function openSubmitModal() {
+  const answered = userAnswers.filter(a => a !== null).length;
+  const unanswered = questions.length - answered;
+  const marked = markedQuestions.filter(Boolean).length;
+
+  document.getElementById("submit-modal-stats").innerHTML = `
+    <p>• පිළිතුරු දුන් ප්‍රශ්න (Answered): <strong>${answered} / ${questions.length}</strong></p>
+    <p>• පිළිතුරු නොදුන් ප්‍රශ්න (Unanswered): <strong>${unanswered}</strong></p>
+    <p>• Mark කළ ප්‍රශ්න (Marked): <strong>${marked}</strong></p>
+    <p style="margin-top:10px;">විභාගය අවසන් කර ලකුණු බැලීමට තහවුරු කරන්න.</p>
+  `;
+  document.getElementById("submit-confirm-modal").style.display = "flex";
+}
+
+function finalizeExam() {
+  clearInterval(timerId);
+  stopAudioPlayback();
+  document.getElementById("submit-confirm-modal").style.display = "none";
+  document.getElementById("cbt-exam-screen").style.display = "none";
+  document.getElementById("result-dashboard").style.display = "block";
+
+  let totalCorrect = 0;
+  const secBreakdown = {
+    1: { title: "1. Script & Vocabulary", correct: 0, total: 15 },
+    2: { title: "2. Conversation & Expression", correct: 0, total: 15 },
+    3: { title: "3. Listening Comprehension", correct: 0, total: 10 },
+    4: { title: "4. Reading Comprehension", correct: 0, total: 10 }
+  };
+
+  questions.forEach((q, idx) => {
+    if (userAnswers[idx] === q.answer) {
+      totalCorrect++;
+      secBreakdown[q.section].correct++;
+    }
+  });
+
+  const pointsPerQ = paperData.pointsPerQuestion || 5;
+  const totalScore = totalCorrect * pointsPerQ;
+  const maxScore = questions.length * pointsPerQ;
+  const passMark = paperData.passScore || 200;
+  const passed = totalScore >= passMark;
+
+  document.getElementById("res-paper-name").textContent = paperData.title;
+  document.getElementById("res-candidate-label").textContent = `Candidate: ${candidateName}`;
+
+  const passBadge = document.getElementById("res-pass-badge");
+  passBadge.textContent = passed ? "PASS (合格)" : "FAIL (不合格)";
+  passBadge.className = `pass-pill ${passed ? "pass" : "fail"}`;
+
+  document.getElementById("res-score-big").innerHTML = `${totalScore} <span>/ ${maxScore}</span>`;
+  document.getElementById("res-score-sub").textContent =
+    `Correct: ${totalCorrect}/${questions.length} | Passing Score: ${passMark}/${maxScore}`;
+
+  const secGrid = document.getElementById("res-sections-grid");
+  secGrid.innerHTML = "";
+  Object.values(secBreakdown).forEach(sec => {
+    const pct = Math.round((sec.correct / sec.total) * 100);
+    secGrid.innerHTML += `
+      <div class="sec-card">
+        <h4>${sec.title}</h4>
+        <div style="font-size:1.15rem; font-weight:800; color:var(--jft-blue);">
+          ${sec.correct * pointsPerQ} / ${sec.total * pointsPerQ} pts (${pct}%)
+        </div>
+        <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+        <small style="color:var(--text-muted);">${sec.correct} of ${sec.total} correct</small>
+      </div>
+    `;
+  });
+
+  renderReviewItems("all");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function renderReviewItems(filterMode) {
+  const listEl = document.getElementById("review-cards-list");
+  listEl.innerHTML = "";
+
+  questions.forEach((q, idx) => {
+    const chosen = userAnswers[idx];
+    const isCorrect = chosen === q.answer;
+
+    if (filterMode === "wrong" && isCorrect) return;
+    if (filterMode === "marked" && !markedQuestions[idx]) return;
+
+    const chosenStr = chosen !== null ? `${chosen + 1}. ${q.options[chosen]}` : "Not Answered";
+    const correctStr = `${q.answer + 1}. ${q.options[q.answer]}`;
+
+    const contextBlock = q.section === 3
+      ? `<div style="background:#f1f5f9; padding:10px 14px; border-radius:6px; margin:8px 0; font-size:0.92rem;"><strong>🎧 Audio Script:</strong><br>${q.audioScript}</div>`
+      : q.passage
+      ? `<div style="background:#f8fafc; border:1px solid #cbd5e1; padding:10px 14px; border-radius:6px; margin:8px 0; font-size:0.92rem; white-space:pre-line;">${q.passage}</div>`
+      : "";
+
+    listEl.innerHTML += `
+      <div class="review-card ${isCorrect ? "is-correct" : "is-wrong"}">
+        <div class="review-head">
+          <span>Q${q.id}. [${SECTIONS_META[q.section].badge}] ${markedQuestions[idx] ? "★ Marked" : ""}</span>
+          <span style="color:${isCorrect ? "#16a34a" : "#dc2626"};">
+            ${isCorrect ? "✔ Correct (+5)" : "✘ Incorrect (0)"}
+          </span>
+        </div>
+        ${contextBlock}
+        <div style="font-weight:600; font-size:1.04rem; white-space:pre-line;">${q.prompt}</div>
+        <div class="review-ans-box">
+          <div><strong>Your Answer:</strong> <span style="color:${isCorrect ? "#15803d" : "#dc2626"}; font-weight:700;">${chosenStr}</span></div>
+          <div style="margin-top:4px;"><strong>Correct Answer:</strong> <span style="color:#15803d; font-weight:700;">${correctStr}</span></div>
+        </div>
+        <div class="sinhala-note">
+          <strong>සිංහල පැහැදිලි කිරීම:</strong> ${q.explanationSi}
+        </div>
+      </div>
+    `;
+  });
+
+  if (listEl.innerHTML === "") {
+    listEl.innerHTML = `<div class="loading-box" style="text-align:center;">No questions found for this filter.</div>`;
+  }
+}
+
+function retakeCurrentPaper() {
+  document.getElementById("cbt-timer-box").classList.remove("timer-warning");
+  document.getElementById("result-dashboard").style.display = "none";
+  document.getElementById("instructions-screen").style.display = "block";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+document.addEventListener("DOMContentLoaded", initExamPage);

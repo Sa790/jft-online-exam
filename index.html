@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JFT Online Exam | 国際交流基金日本語基礎テスト</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Top Navigation Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-logo">JFT</div>
+        <div>
+          <h1>JFT Online Exam</h1>
+          <p>国際交流基金日本語基礎テスト (CBT Mock Portal)</p>
+        </div>
+      </div>
+      <div class="header-badge">A2 Level • Official CBT Format</div>
+    </div>
+  </header>
+
+  <!-- Hero / Exam Overview -->
+  <section class="hero-section">
+    <div class="container">
+      <div class="hero-card">
+        <div class="hero-text">
+          <span class="pill-tag">Japan Foundation Test for Basic Japanese</span>
+          <h2>සැබෑ JFT-Basic පරිගණක විභාග අත්දැකීම</h2>
+          <p>
+            ජපානයේ රැකියා (SSW) සඳහා අවශ්‍ය <strong>JFT-Basic (A2 මට්ටම)</strong> විභාගයට පෙරහුරුවක් ලෙස,
+            සැබෑ CBT මෘදුකාංගයේ නීති සහ ආකෘතියට 100% සමානව සකස් කළ ආදර්ශ ප්‍රශ්න පත්‍ර මෙහි අඩංගු වේ.
+          </p>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-box">
+            <span class="stat-num">50</span>
+            <span class="stat-label">ප්‍රශ්න (Questions)</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num">60 min</span>
+            <span class="stat-label">කාලය (Duration)</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num">200 / 250</span>
+            <span class="stat-label">සමත් ලකුණු (Pass)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Papers Grid Section -->
+  <main class="container main-content">
+    <div class="section-heading">
+      <h3>Available Practice Papers (ප්‍රශ්න පත්‍ර ලැයිස්තුව)</h3>
+      <p>ඔබට පිළිතුරු සැපයීමට අවශ්‍ය ප්‍රශ්න පත්‍රය තෝරා <strong>"Start Exam"</strong> ක්ලික් කරන්න.</p>
+    </div>
+
+    <div id="papers-grid" class="papers-grid">
+      <div class="loading-box">Loading exam papers...</div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>JFT Online Exam Simulator — Built for JFT-Basic &amp; JLPT N4 Learners</p>
+    </div>
+  </footer>
+
+  <script>
+    async function loadPapersList() {
+      const grid = document.getElementById("papers-grid");
+      try {
+        const res = await fetch("papers/list.json");
+        if (!res.ok) throw new Error("Failed to load papers/list.json");
+        const papers = await res.json();
+
+        grid.innerHTML = "";
+        papers.forEach(paper => {
+          const card = document.createElement("div");
+          card.className = "paper-card";
+          card.innerHTML = `
+            <div class="paper-card-top">
+              <span class="paper-level-badge">${paper.level}</span>
+              <span class="paper-id-tag">${paper.code}</span>
+            </div>
+            <h4>${paper.title}</h4>
+            <p class="paper-subtitle">${paper.subtitle}</p>
+            <div class="paper-meta">
+              <span>📝 ${paper.questionsCount} Questions</span>
+              <span>⏱ ${paper.durationMinutes} Mins</span>
+              <span>🎯 Pass: ${paper.passScore}/${paper.totalScore}</span>
+            </div>
+            <a href="exam.html?paper=${encodeURIComponent(paper.id)}" class="btn-primary btn-block">
+              Start Exam (試験開始) →
+            </a>
+          `;
+          grid.appendChild(card);
+        });
+      } catch (err) {
+        grid.innerHTML = `
+          <div class="error-box">
+            <strong>Error loading papers list:</strong> ${err.message}<br>
+            <small>Note: If opening locally without a server, run via VS Code Live Server, GitHub Pages, or Cloudflare Pages.</small>
+          </div>
+        `;
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", loadPapersList);
+  </script>
+</body>
+</html>

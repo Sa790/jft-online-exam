@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JFT-Basic CBT Exam | 試験画面</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="exam-body">
+
+  <!-- ================= 1. INSTRUCTIONS / START POPUP SCREEN ================= -->
+  <div id="instructions-screen" class="instructions-wrapper">
+    <div class="instructions-card">
+      <div class="instructions-header">
+        <span class="pill-tag-white">OFFICIAL CBT EXAM SIMULATOR</span>
+        <h1 id="inst-paper-title">Loading Paper...</h1>
+        <p id="inst-paper-subtitle">国際交流基金日本語基礎テスト (JFT-Basic)</p>
+      </div>
+
+      <div class="instructions-body">
+        <table class="cbt-info-table">
+          <thead>
+            <tr>
+              <th>කොටස (Section)</th>
+              <th>ප්‍රශ්න අංක</th>
+              <th>ප්‍රශ්න ගණන</th>
+              <th>ලකුණු</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Section 1:</strong> Script and Vocabulary (文字と語彙)</td>
+              <td>Q1 – Q15</td>
+              <td>15</td>
+              <td>75</td>
+            </tr>
+            <tr>
+              <td><strong>Section 2:</strong> Conversation and Expression (会話と表現)</td>
+              <td>Q16 – Q30</td>
+              <td>15</td>
+              <td>75</td>
+            </tr>
+            <tr>
+              <td><strong>Section 3:</strong> Listening Comprehension (聴解)</td>
+              <td>Q31 – Q40</td>
+              <td>10</td>
+              <td>50</td>
+            </tr>
+            <tr>
+              <td><strong>Section 4:</strong> Reading Comprehension (読解)</td>
+              <td>Q41 – Q50</td>
+              <td>10</td>
+              <td>50</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="rules-notice">
+          <h3>විභාග උපදෙස් සහ CBT නීති (Exam Rules):</h3>
+          <ul>
+            <li>මුළු කාලය <strong>මිනිත්තු 60කි</strong>. අවසන් මිනිත්තු 5 දී Timer එක රතු පැහැයට හැරෙන අතර කාලය අවසන් වූ විගස Auto-Submit වේ.</li>
+            <li><strong>Listening Section (Q31–Q40) විශේෂ නීතිය:</strong> සැබෑ JFT විභාගයේ මෙන් එක් ප්‍රශ්නයක Audio පටය උපරිම <strong>2 වතාවක් පමණක්</strong> Play කළ හැකිය.</li>
+            <li>සමත් වීම සඳහා මුළු ලකුණු 250න් <strong>ලකුණු 200ක් හෝ ඊට වැඩියෙන්</strong> ලබාගත යුතුය.</li>
+          </ul>
+        </div>
+
+        <div class="candidate-entry-box">
+          <div class="form-group">
+            <label for="candidate-name-input">අපේක්ෂකයාගේ නම (Candidate Name):</label>
+            <input type="text" id="candidate-name-input" placeholder="ඔබේ නම ඇතුළත් කරන්න (උදා: S. Wickramanayaka)" />
+          </div>
+          <div class="entry-actions">
+            <a href="index.html" class="btn-secondary">← Back to Home</a>
+            <button id="btn-begin-exam" class="btn-primary" disabled>Start Exam (試験開始)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 2. MAIN CBT EXAM INTERFACE ================= -->
+  <div id="cbt-exam-screen" class="cbt-container" style="display: none;">
+    <!-- Top CBT Header -->
+    <header class="cbt-topbar">
+      <div class="topbar-left">
+        <span class="sec-badge" id="topbar-sec-badge">Section 1</span>
+        <span class="sec-title" id="topbar-sec-title">Script and Vocabulary / 文字と語彙</span>
+      </div>
+
+      <div class="topbar-right">
+        <span class="candidate-tag" id="topbar-candidate">Candidate: Guest</span>
+        <div class="cbt-timer" id="cbt-timer-box">
+          ⏱ <span id="cbt-timer-text">60:00</span>
+        </div>
+        <button class="btn-danger" id="btn-open-submit">Submit Exam</button>
+      </div>
+    </header>
+
+    <!-- Split Workspace -->
+    <div class="cbt-workspace">
+      <!-- Left / Center Question Panel -->
+      <main class="question-panel">
+        <div class="q-subbar">
+          <span class="q-counter" id="q-counter-label">Question 1 / 50</span>
+          <span class="q-state-badge" id="q-state-badge">Unanswered</span>
+        </div>
+
+        <div class="q-scroll-area">
+          <div class="q-instruction" id="q-instruction-box"></div>
+          <div id="q-extra-media"></div>
+          <div class="q-prompt-text" id="q-prompt-box"></div>
+          <div class="q-options-container" id="q-options-box"></div>
+        </div>
+
+        <div class="q-bottombar">
+          <button class="btn-nav" id="btn-prev-q">◀ Previous</button>
+          <button class="btn-review-mark" id="btn-mark-q">☆ Mark for Review (පසුව බැලීමට)</button>
+          <button class="btn-nav btn-nav-primary" id="btn-next-q">Next ▶</button>
+        </div>
+      </main>
+
+      <!-- Right Question Navigator Grid -->
+      <aside class="navigator-panel">
+        <div class="nav-header">Question Navigator (1 – 50)</div>
+
+        <div class="nav-legend">
+          <div><span class="dot unanswered"></span> Unanswered</div>
+          <div><span class="dot answered"></span> Answered</div>
+          <div><span class="dot marked"></span> Marked</div>
+          <div><span class="dot current"></span> Current</div>
+        </div>
+
+        <div id="nav-grid-sections"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ================= 3. RESULT & SINHALA REVIEW SCREEN ================= -->
+  <div id="result-dashboard" class="result-wrapper" style="display: none;">
+    <div class="result-summary-card">
+      <div class="result-top">
+        <p class="result-paper-label" id="res-paper-name">JFT-Basic Mock Exam</p>
+        <p class="result-candidate-label" id="res-candidate-label"></p>
+        <div id="res-pass-badge" class="pass-pill pass">PASS (合格)</div>
+        <div class="score-big" id="res-score-big">0 <span>/ 250</span></div>
+        <p class="score-sub" id="res-score-sub"></p>
+      </div>
+
+      <div class="section-scores-grid" id="res-sections-grid"></div>
+
+      <div class="result-top-actions">
+        <a href="index.html" class="btn-secondary">← Back to All Papers</a>
+        <button class="btn-primary" id="btn-retake-exam">↻ Retake This Paper</button>
+      </div>
+    </div>
+
+    <div class="review-toolbar">
+      <h3>Detailed Answer Review &amp; Sinhala Explanations</h3>
+      <div class="filter-group">
+        <button class="filter-chip active" data-filter="all">All (50)</button>
+        <button class="filter-chip" data-filter="wrong">Incorrect Only</button>
+        <button class="filter-chip" data-filter="marked">Marked for Review</button>
+      </div>
+    </div>
+
+    <div id="review-cards-list"></div>
+  </div>
+
+  <!-- Submit Confirmation Modal -->
+  <div id="submit-confirm-modal" class="modal-backdrop" style="display: none;">
+    <div class="modal-dialog">
+      <h3>විභාගය අවසන් කරන්නද? (Submit Exam?)</h3>
+      <div id="submit-modal-stats" class="modal-body-text"></div>
+      <div class="modal-footer">
+        <button class="btn-secondary" id="btn-cancel-submit">Cancel (ආපසු යන්න)</button>
+        <button class="btn-danger" id="btn-confirm-submit">Yes, Submit Exam</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
