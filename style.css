@@ -1151,3 +1151,11 @@ u {
 .modal-body-text { margin: 14px 0 20px; font-size: 0.94rem; }
 .modal-footer { display: flex; justify-content: flex-end; gap: 10px; }
 .loading-box { background: var(--bg-card); padding: 24px; border-radius: 8px; border: 1px solid var(--border-color); grid-column: 1 / -1; }
+.footer-credit {
+  color: #1e3a8a;
+  font-weight: 800;
+}
+
+[data-theme="dark"] .footer-credit {
+  color: #60a5fa;
+}
