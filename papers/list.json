@@ -1,0 +1,13 @@
+[
+  {
+    "id": "paper1",
+    "code": "MOCK-01",
+    "title": "JFT-Basic Practice Paper 01",
+    "subtitle": "Irodori & Minna no Nihongo (A2 Level) — Full 50-Question CBT Simulation",
+    "level": "A2 Level",
+    "questionsCount": 50,
+    "durationMinutes": 60,
+    "totalScore": 250,
+    "passScore": 200
+  }
+]
