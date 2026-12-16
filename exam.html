@@ -1,219 +1,205 @@
 <!DOCTYPE html>
-<html lang="ja" data-theme="light">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>JFT-Basic CBT Exam | 試験画面</title>
+  <title>JFT-Basic CBT Exam | Japan Foundation Test</title>
+  <link rel="icon" type="image/png" href="favicon.png?v=1" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=4" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⛩️</text></svg>" />
-  <script>
-    const savedTheme = localStorage.getItem("jft_theme") || "light";
-    document.documentElement.setAttribute("data-theme", savedTheme);
-  </script>
 </head>
-<body class="exam-body">
+<body class="cbt-exam-body">
 
-  <!-- ================= 1. INSTRUCTIONS / START SCREEN ================= -->
-  <div id="instructions-screen" class="instructions-wrapper">
-    <div class="instructions-card">
-      <div class="instructions-header">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-          <span class="pill-tag-white">OFFICIAL CBT EXAM SIMULATOR</span>
-          <button id="theme-toggle-btn" class="btn-theme-toggle" style="font-size:0.78rem; padding:4px 10px;">🌙 Dark</button>
-        </div>
-        <h1 id="inst-paper-title">Loading Exam Paper...</h1>
-        <p id="inst-paper-subtitle">国際交流基金日本語基礎テスト (JFT-Basic)</p>
+  <!-- ================= 1. CANDIDATE START MODAL ================= -->
+  <div id="candidate-modal" class="modal-backdrop">
+    <div class="modal-card cbt-start-card">
+      <div class="modal-header" style="background:#333333; border-bottom:3px solid #556b2f;">
+        <span class="modal-badge" style="background:#556b2f;">JFT-Basic CBT Portal</span>
+        <h2 id="modal-paper-title">Loading Exam Paper...</h2>
+        <p id="modal-paper-subtitle">Japan Foundation Test for Basic Japanese</p>
       </div>
-
-      <div class="instructions-body">
-        <table class="cbt-info-table">
-          <thead>
-            <tr>
-              <th>කොටස (Section)</th>
-              <th>ප්‍රශ්න අංක</th>
-              <th>ප්‍රශ්න ගණන</th>
-              <th>ලකුණු</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>Section 1:</strong> Script and Vocabulary (文字と語彙)</td>
-              <td>Q1 – Q15</td>
-              <td>15</td>
-              <td>75</td>
-            </tr>
-            <tr>
-              <td><strong>Section 2:</strong> Conversation and Expression (会話と表現)</td>
-              <td>Q16 – Q30</td>
-              <td>15</td>
-              <td>75</td>
-            </tr>
-            <tr>
-              <td><strong>Section 3:</strong> Listening Comprehension (聴解)</td>
-              <td>Q31 – Q40</td>
-              <td>10</td>
-              <td>50</td>
-            </tr>
-            <tr>
-              <td><strong>Section 4:</strong> Reading Comprehension (読解)</td>
-              <td>Q41 – Q50</td>
-              <td>10</td>
-              <td>50</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="rules-notice">
-          <h3>විභාග උපදෙස් සහ CBT නීති (Exam Rules):</h3>
+      <div class="modal-body">
+        <div class="exam-rules-box">
+          <h4>CBT Exam Instructions (試験の注意)</h4>
           <ul>
-            <li>මුළු කාලය <strong>මිනිත්තු 60කි</strong>. අවසන් මිනිත්තු 5 දී Timer එක රතු පැහැයට හැරෙන අතර කාලය අවසන් වූ විගස Auto-Submit වේ.</li>
-            <li><strong>Listening Section (Q31–Q40) විශේෂ නීතිය:</strong> සැබෑ JFT විභාගයේ මෙන් එක් ප්‍රශ්නයක Audio පටය උපරිම <strong>2 වතාවක් පමණක්</strong> Play කළ හැකිය.</li>
-            <li>සමත් වීම සඳහා මුළු ලකුණු 250න් <strong>ලකුණු 200ක් හෝ ඊට වැඩියෙන්</strong> ලබාගත යුතුය.</li>
+            <li><strong>Sections:</strong> 1. Script & Vocabulary • 2. Conversation & Grammar • 3. Listening • 4. Reading</li>
+            <li><strong>Listening Audio:</strong> Each audio track can be played up to <strong>2 times</strong>.</li>
+            <li><strong>Passing Score:</strong> <strong>200 / 250</strong> points (80%).</li>
           </ul>
         </div>
-
-        <div class="candidate-entry-box">
-          <div class="form-group">
-            <label for="candidate-name-input">අපේක්ෂකයාගේ නම (Candidate Name for Certificate &amp; Leaderboard):</label>
-            <input type="text" id="candidate-name-input" placeholder="ඔබේ නම ඇතුළත් කරන්න (උදා: S. Wickramanayaka)" required />
-          </div>
-          <div class="entry-actions">
-            <a href="index.html" class="btn-secondary">← Back to Home</a>
-            <button id="btn-begin-exam" class="btn-primary" disabled>Start Exam (試験開始)</button>
-          </div>
+        <div class="form-group">
+          <label for="candidate-name-input">Candidate Name (受験者名) *</label>
+          <input type="text" id="candidate-name-input" placeholder="e.g. Suresh Anthani" maxlength="40" required />
+          <small id="name-error" class="error-text" style="display:none;">Please enter your name to begin.</small>
+        </div>
+        <div class="modal-actions">
+          <a href="index.html" class="btn-secondary">← Back</a>
+          <button id="btn-start-exam" class="btn-cbt-start" disabled>Start Test ▶</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ================= 2. MAIN CBT EXAM INTERFACE ================= -->
-  <div id="cbt-exam-screen" class="cbt-container" style="display: none;">
-    <header class="cbt-topbar">
-      <div class="topbar-left">
-        <span class="sec-badge" id="topbar-sec-badge">Section 1</span>
-        <span class="sec-title" id="topbar-sec-title">Script and Vocabulary / 文字と語彙</span>
+  <!-- ================= 2. OFFICIAL JFT CBT EXAM SCREEN ================= -->
+  <div id="exam-screen" class="cbt-wrapper" style="display: none;">
+
+    <!-- TOP DARK HEADER BAR -->
+    <header class="cbt-top-bar">
+      <div class="cbt-top-left">
+        <div class="cbt-q-counter">Question: <span id="cbt-q-pos">1 / 50</span></div>
+        <div class="cbt-sec-name">Section: <span id="cbt-sec-title">Script and Vocabulary</span></div>
       </div>
 
-      <div class="topbar-right">
-        <span class="candidate-tag" id="topbar-candidate">Candidate: Guest</span>
-        <div class="cbt-timer" id="cbt-timer-box">
-          ⏱ <span id="cbt-timer-text">60:00</span>
+      <div class="cbt-top-center">
+        <span class="cbt-clock-icon">⏱</span>
+        <div class="cbt-timer-info">
+          <span class="cbt-timer-label">Time Remaining</span>
+          <span id="exam-timer" class="cbt-timer-val">01:00:00</span>
         </div>
-        <button class="btn-danger" id="btn-open-submit">Submit Exam</button>
+      </div>
+
+      <div class="cbt-top-right">
+        <button id="btn-submit-exam" class="btn-cbt-finish">Finish Exam</button>
       </div>
     </header>
 
-    <div class="cbt-workspace">
-      <main class="question-panel">
-        <div class="q-subbar">
-          <span class="q-counter" id="q-counter-label">Question 1 / 50</span>
-          <span class="q-state-badge" id="q-state-badge">Unanswered</span>
-        </div>
-
-        <div class="q-scroll-area">
-          <div class="q-instruction" id="q-instruction-box"></div>
-          <div id="q-extra-media"></div>
-          <div class="q-prompt-text" id="q-prompt-box"></div>
-          <div class="q-options-container" id="q-options-box"></div>
-        </div>
-
-        <div class="q-bottombar">
-          <button class="btn-nav" id="btn-prev-q">◀ Previous</button>
-          <button class="btn-review-mark" id="btn-mark-q">☆ Mark for Review</button>
-          <button class="btn-nav btn-nav-primary" id="btn-next-q">Next ▶</button>
-        </div>
-      </main>
-
-      <!-- Desktop Sidebar & Mobile Drawer Navigator -->
-      <aside class="navigator-panel" id="navigator-drawer">
-        <div class="nav-header-row">
-          <span class="nav-header">Question Navigator (1 – 50)</span>
-          <button class="btn-close-drawer" id="btn-close-nav-drawer">✕</button>
-        </div>
-
-        <div class="nav-legend">
-          <div><span class="dot unanswered"></span> Unanswered</div>
-          <div><span class="dot answered"></span> Answered</div>
-          <div><span class="dot marked"></span> Marked</div>
-          <div><span class="dot current"></span> Current</div>
-        </div>
-
-        <div id="nav-grid-sections"></div>
-      </aside>
+    <!-- SUB-HEADER INFO BAR -->
+    <div class="cbt-sub-bar">
+      <div><strong>Test:</strong> <span id="exam-paper-title">Japan Foundation Test for Basic Japanese</span></div>
+      <div><strong>Candidate:</strong> <span id="display-candidate-name">Candidate</span></div>
     </div>
 
-    <!-- Mobile Floating Question Navigator Button -->
-    <button class="mobile-float-nav-btn" id="btn-mobile-nav-toggle">
-      🔢 Questions (<span id="mobile-answered-count">0/50</span>)
-    </button>
-  </div>
+    <!-- MAIN WORKSPACE (LEFT SIDEBAR + CENTER QUESTION STAGE) -->
+    <div class="cbt-workspace">
 
-  <!-- ================= 3. RESULT, ANIMATED GAUGE & CERTIFICATE SCREEN ================= -->
-  <div id="result-dashboard" class="result-wrapper" style="display: none;">
-    <div class="result-summary-card">
-      <div class="result-top">
-        <p class="result-paper-label" id="res-paper-name">JFT-Basic Mock Exam</p>
-        <p class="result-candidate-label" id="res-candidate-label"></p>
+      <!-- LEFT VERTICAL SECTION & QUESTION NAVIGATOR -->
+      <aside class="cbt-left-sidebar" id="cbt-left-sidebar">
+        <!-- Populated dynamically by app.js -->
+      </aside>
 
-        <!-- Animated Circular SVG Score Gauge -->
-        <div class="score-gauge-wrap">
-          <svg class="score-ring" width="168" height="168" viewBox="0 0 168 168">
-            <circle class="score-ring-bg" cx="84" cy="84" r="72" />
-            <circle class="score-ring-fill" id="score-ring-progress" cx="84" cy="84" r="72" />
-          </svg>
-          <div class="score-gauge-center">
-            <div class="score-big" id="res-score-big">0</div>
-            <div class="score-max" id="res-score-max">/ 250</div>
+      <!-- CENTER CONTENT AREA -->
+      <main class="cbt-stage">
+        <!-- Light Blue Instruction Banner -->
+        <div class="cbt-instruction-banner">
+          <div id="q-instruction" class="cbt-instruction-jp">指示文を読み込んでいます...</div>
+          <div id="q-instruction-si" class="cbt-instruction-si" style="display:none;"></div>
+        </div>
+
+        <!-- "Your Language" Toggle Button + Flag Button -->
+        <div class="cbt-toolbar-row">
+          <button type="button" id="btn-toggle-lang" class="btn-cbt-lang">
+            🌐 Your Language (සිංහල)
+          </button>
+          <button type="button" id="btn-flag-question" class="btn-cbt-flag">
+            🚩 Flag for Review
+          </button>
+        </div>
+
+        <!-- QUESTION BODY (Single Column for Sec 1-3, Split Column for Sec 4 Reading) -->
+        <div id="cbt-question-container" class="cbt-question-body">
+          <!-- Left Passage Column (Visible only when question has reading passage) -->
+          <div id="q-passage-col" class="cbt-passage-col" style="display:none;">
+            <div id="q-passage-box" class="cbt-passage-box"></div>
+          </div>
+
+          <!-- Right / Main Question & Options Column -->
+          <div class="cbt-main-col">
+            <!-- Audio Player Bar (Visible only in Listening Section) -->
+            <div id="q-audio-box" class="cbt-audio-panel" style="display:none;">
+              <div class="cbt-audio-left">
+                <button type="button" id="btn-play-audio" class="btn-cbt-play" title="Play Audio">▶</button>
+                <div class="cbt-audio-details">
+                  <div class="cbt-audio-status-row">
+                    <span id="audio-status-text" class="cbt-audio-status">音声を再生する Click play to listen</span>
+                    <span id="audio-plays-left" class="cbt-audio-badge">Plays left: 2 / 2</span>
+                  </div>
+                  <div class="cbt-audio-bar-track">
+                    <div id="cbt-audio-bar-fill" class="cbt-audio-bar-fill"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="cbt-audio-right" id="cbt-speaker-indicator">
+                <span class="cbt-speaker-icon">🔊</span>
+                <span id="cbt-speaker-label" class="cbt-speaker-text">Ready</span>
+              </div>
+            </div>
+
+            <!-- Question Prompt Text -->
+            <div id="q-prompt" class="cbt-prompt-text"></div>
+
+            <!-- Optional Image -->
+            <div id="q-image-box" class="cbt-image-box" style="display:none;">
+              <img id="q-image" src="" alt="Question Illustration" />
+            </div>
+
+            <!-- 4 Official Rectangular Option Boxes -->
+            <div id="q-options-list" class="cbt-options-stack"></div>
           </div>
         </div>
-
-        <div id="res-pass-badge" class="pass-pill pass">PASS (合格)</div>
-        <p class="score-sub" id="res-score-sub"></p>
-        <p id="res-save-status" style="margin-top:8px; font-size:0.85rem; color:var(--emerald); font-weight:700;"></p>
-      </div>
-
-      <!-- Downloadable Pass Certificate Badge (Shown when Passed) -->
-      <div id="certificate-promo-box" class="certificate-box" style="display: none;">
-        <div class="cert-preview">
-          <span class="cert-ribbon">🏅 OFFICIAL MOCK PASS BADGE</span>
-          <h4 id="cert-user-name">Candidate Name</h4>
-          <p id="cert-details">Passed JFT-Basic (A2) Mock Exam with 225/250</p>
-        </div>
-        <button id="btn-download-cert" class="btn-emerald">📥 Download Pass Badge (PNG)</button>
-      </div>
-
-      <div class="section-scores-grid" id="res-sections-grid"></div>
-
-      <div class="result-top-actions">
-        <a href="index.html" class="btn-secondary">← Back to Leaderboard &amp; Papers</a>
-        <button class="btn-primary" id="btn-retake-exam">↻ Retake This Paper</button>
-      </div>
+      </main>
     </div>
 
-    <div class="review-toolbar">
-      <h3>Detailed Answer Review &amp; Sinhala Explanations</h3>
-      <div class="filter-group">
-        <button class="filter-chip active" data-filter="all">All</button>
-        <button class="filter-chip" data-filter="wrong">Incorrect Only</button>
-        <button class="filter-chip" data-filter="marked">Marked for Review</button>
+    <!-- BOTTOM DARK NAVIGATION BAR -->
+    <footer class="cbt-bottom-bar">
+      <button type="button" id="btn-prev-q" class="btn-cbt-back">◀ Back</button>
+      <div class="cbt-bottom-status">
+        Answered: <strong id="cbt-answered-count">0</strong> / <span id="cbt-total-count">50</span>
       </div>
-    </div>
-
-    <div id="review-cards-list"></div>
+      <button type="button" id="btn-next-q" class="btn-cbt-next">Next ▶</button>
+    </footer>
   </div>
 
-  <!-- Submit Modal -->
-  <div id="submit-confirm-modal" class="modal-backdrop" style="display: none;">
-    <div class="modal-dialog">
-      <h3>විභාගය අවසන් කරන්නද? (Submit Exam?)</h3>
-      <div id="submit-modal-stats" class="modal-body-text"></div>
-      <div class="modal-footer">
-        <button class="btn-secondary" id="btn-cancel-submit">Cancel (ආපසු යන්න)</button>
-        <button class="btn-danger" id="btn-confirm-submit">Yes, Submit Exam</button>
+  <!-- ================= 3. SCORE REPORT & SINHALA REVIEW SCREEN ================= -->
+  <div id="result-screen" class="result-wrapper" style="display: none;">
+    <div class="container">
+      <div class="score-report-card">
+        <div class="report-top-banner" id="report-banner">
+          <span class="report-tag">JFT-Basic Official CBT Score Report</span>
+          <h2 id="report-candidate-name">Candidate Name</h2>
+          <p id="report-paper-title">Paper Title</p>
+        </div>
+
+        <div class="score-summary-grid">
+          <div class="score-gauge-box">
+            <div class="svg-gauge-wrapper">
+              <svg class="score-ring-svg" viewBox="0 0 160 160">
+                <circle class="ring-bg" cx="80" cy="80" r="68"></circle>
+                <circle class="ring-progress" id="score-ring-progress" cx="80" cy="80" r="68"></circle>
+              </svg>
+              <div class="ring-center-text">
+                <span class="score-big" id="report-total-score">0</span>
+                <span class="score-max">/ 250</span>
+              </div>
+            </div>
+            <div id="report-pass-badge" class="pass-badge pass">PASS (合格)</div>
+            <p class="pass-note">Passing standard: 200 / 250 points</p>
+          </div>
+
+          <div class="section-breakdown-box">
+            <h3>Section-by-Section Performance</h3>
+            <div id="section-bars-container" class="section-bars"></div>
+            <div class="report-actions">
+              <button id="btn-download-cert" class="btn-primary">🏅 Download Score Certificate</button>
+              <a href="index.html" class="btn-secondary">← Back to All Papers</a>
+            </div>
+          </div>
+        </div>
       </div>
+
+      <canvas id="certificate-canvas" width="1200" height="850" style="display:none;"></canvas>
+
+      <div class="review-header">
+        <h3>Detailed Answer Review &amp; Sinhala Explanations (විවරණය)</h3>
+        <div class="review-filters">
+          <button class="filter-btn active" data-filter="all">All Questions</button>
+          <button class="filter-btn" data-filter="wrong">Incorrect Only</button>
+          <button class="filter-btn" data-filter="correct">Correct Only</button>
+        </div>
+      </div>
+      <div id="review-list" class="review-list"></div>
     </div>
   </div>
 
