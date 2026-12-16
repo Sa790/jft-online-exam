@@ -11,12 +11,12 @@
 </head>
 <body class="exam-body">
 
-  <!-- ================= 1. INSTRUCTIONS / START POPUP SCREEN ================= -->
+  <!-- ================= 1. INSTRUCTIONS / START SCREEN ================= -->
   <div id="instructions-screen" class="instructions-wrapper">
     <div class="instructions-card">
       <div class="instructions-header">
         <span class="pill-tag-white">OFFICIAL CBT EXAM SIMULATOR</span>
-        <h1 id="inst-paper-title">Loading Paper...</h1>
+        <h1 id="inst-paper-title">Loading Exam Paper...</h1>
         <p id="inst-paper-subtitle">国際交流基金日本語基礎テスト (JFT-Basic)</p>
       </div>
 
@@ -70,7 +70,7 @@
         <div class="candidate-entry-box">
           <div class="form-group">
             <label for="candidate-name-input">අපේක්ෂකයාගේ නම (Candidate Name):</label>
-            <input type="text" id="candidate-name-input" placeholder="ඔබේ නම ඇතුළත් කරන්න (උදා: S. Wickramanayaka)" />
+            <input type="text" id="candidate-name-input" placeholder="ඔබේ නම ඇතුළත් කරන්න (උදා: S. Wickramanayaka)" required />
           </div>
           <div class="entry-actions">
             <a href="index.html" class="btn-secondary">← Back to Home</a>
@@ -83,7 +83,6 @@
 
   <!-- ================= 2. MAIN CBT EXAM INTERFACE ================= -->
   <div id="cbt-exam-screen" class="cbt-container" style="display: none;">
-    <!-- Top CBT Header -->
     <header class="cbt-topbar">
       <div class="topbar-left">
         <span class="sec-badge" id="topbar-sec-badge">Section 1</span>
@@ -99,9 +98,7 @@
       </div>
     </header>
 
-    <!-- Split Workspace -->
     <div class="cbt-workspace">
-      <!-- Left / Center Question Panel -->
       <main class="question-panel">
         <div class="q-subbar">
           <span class="q-counter" id="q-counter-label">Question 1 / 50</span>
@@ -122,7 +119,6 @@
         </div>
       </main>
 
-      <!-- Right Question Navigator Grid -->
       <aside class="navigator-panel">
         <div class="nav-header">Question Navigator (1 – 50)</div>
 
@@ -147,6 +143,7 @@
         <div id="res-pass-badge" class="pass-pill pass">PASS (合格)</div>
         <div class="score-big" id="res-score-big">0 <span>/ 250</span></div>
         <p class="score-sub" id="res-score-sub"></p>
+        <p id="res-save-status" style="margin-top:8px; font-size:0.85rem; color:#15803d; font-weight:600;"></p>
       </div>
 
       <div class="section-scores-grid" id="res-sections-grid"></div>
@@ -169,7 +166,7 @@
     <div id="review-cards-list"></div>
   </div>
 
-  <!-- Submit Confirmation Modal -->
+  <!-- Submit Modal -->
   <div id="submit-confirm-modal" class="modal-backdrop" style="display: none;">
     <div class="modal-dialog">
       <h3>විභාගය අවසන් කරන්නද? (Submit Exam?)</h3>
@@ -181,6 +178,6 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script type="module" src="app.js"></script>
 </body>
 </html>

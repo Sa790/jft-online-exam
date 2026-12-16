@@ -11,7 +11,7 @@
 </head>
 <body>
 
-  <!-- Top Navigation Header -->
+  <!-- Top Header -->
   <header class="site-header">
     <div class="container header-inner">
       <div class="brand">
@@ -21,11 +21,14 @@
           <p>国際交流基金日本語基礎テスト (CBT Mock Portal)</p>
         </div>
       </div>
-      <div class="header-badge">A2 Level • Official CBT Format</div>
+      <div class="header-actions">
+        <span class="header-badge">A2 Level • Official CBT</span>
+        <a href="admin.html" class="btn-admin-link">Admin Panel</a>
+      </div>
     </div>
   </header>
 
-  <!-- Hero / Exam Overview -->
+  <!-- Hero Section -->
   <section class="hero-section">
     <div class="container">
       <div class="hero-card">
@@ -55,7 +58,7 @@
     </div>
   </section>
 
-  <!-- Papers Grid Section -->
+  <!-- Papers Grid -->
   <main class="container main-content">
     <div class="section-heading">
       <h3>Available Practice Papers (ප්‍රශ්න පත්‍ර ලැයිස්තුව)</h3>
@@ -63,57 +66,118 @@
     </div>
 
     <div id="papers-grid" class="papers-grid">
-      <div class="loading-box">Loading exam papers...</div>
+      <div class="loading-box">Loading exam papers from cloud...</div>
     </div>
   </main>
 
   <footer class="site-footer">
     <div class="container">
-      <p>JFT Online Exam Simulator — Built for JFT-Basic &amp; JLPT N4 Learners</p>
+      <p>JFT Online Exam Simulator — Powered by Firebase &amp; GitHub Pages</p>
     </div>
   </footer>
 
-  <script>
-    async function loadPapersList() {
-      const grid = document.getElementById("papers-grid");
-      try {
-        const res = await fetch("papers/list.json");
-        if (!res.ok) throw new Error("Failed to load papers/list.json");
-        const papers = await res.json();
+  <script type="module">
+    import { db } from "./firebase-config.js";
+    import { collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
-        grid.innerHTML = "";
-        papers.forEach(paper => {
-          const card = document.createElement("div");
-          card.className = "paper-card";
-          card.innerHTML = `
-            <div class="paper-card-top">
-              <span class="paper-level-badge">${paper.level}</span>
-              <span class="paper-id-tag">${paper.code}</span>
+    async function loadPapers() {
+      const grid = document.getElementById("papers-grid");
+      let renderedFromFirestore = false;
+
+      // 1. Try loading published papers from Firestore
+      try {
+        const q = query(collection(db, "papers"), where("status", "==", "published"));
+        const snap = await getDocs(q);
+
+        if (!snap.empty) {
+          const papersList = [];
+          snap.forEach(docSnap => {
+            papersList.push({ docId: docSnap.id, ...docSnap.data() });
+          });
+
+          // Sort newest first if createdAt exists
+          papersList.sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+
+          grid.innerHTML = "";
+          papersList.forEach(paper => {
+            const qCount = Array.isArray(paper.questions) ? paper.questions.length : (paper.questionsCount || 50);
+            const dur = paper.durationMinutes || 60;
+            const pass = paper.passScore || 200;
+            const total = qCount * (paper.pointsPerQuestion || 5);
+
+            const card = document.createElement("div");
+            card.className = "paper-card";
+            card.innerHTML = `
+              <div class="paper-card-top">
+                <span class="paper-level-badge">${paper.level || "A2 Level"}</span>
+                <span class="paper-id-tag">LIVE CBT</span>
+              </div>
+              <h4>${escapeHtml(paper.title)}</h4>
+              <p class="paper-subtitle">${escapeHtml(paper.subtitle || "JFT-Basic Official Format Mock Exam")}</p>
+              <div class="paper-meta">
+                <span>📝 ${qCount} Questions</span>
+                <span>⏱ ${dur} Mins</span>
+                <span>🎯 Pass: ${pass}/${total}</span>
+              </div>
+              <a href="exam.html?id=${encodeURIComponent(paper.docId)}" class="btn-primary btn-block">
+                Start Exam (試験開始) →
+              </a>
+            `;
+            grid.appendChild(card);
+          });
+          renderedFromFirestore = true;
+        }
+      } catch (firebaseErr) {
+        console.warn("Firestore unavailable or unconfigured, falling back to papers/list.json:", firebaseErr);
+      }
+
+      // 2. Fallback to local papers/list.json if Firestore has no published papers
+      if (!renderedFromFirestore) {
+        try {
+          const res = await fetch("papers/list.json");
+          if (!res.ok) throw new Error("No published papers found in Firestore or papers/list.json.");
+          const fallbackPapers = await res.json();
+
+          grid.innerHTML = "";
+          fallbackPapers.forEach(paper => {
+            const card = document.createElement("div");
+            card.className = "paper-card";
+            card.innerHTML = `
+              <div class="paper-card-top">
+                <span class="paper-level-badge">${paper.level}</span>
+                <span class="paper-id-tag">${paper.code || "LOCAL"}</span>
+              </div>
+              <h4>${escapeHtml(paper.title)}</h4>
+              <p class="paper-subtitle">${escapeHtml(paper.subtitle)}</p>
+              <div class="paper-meta">
+                <span>📝 ${paper.questionsCount} Questions</span>
+                <span>⏱ ${paper.durationMinutes} Mins</span>
+                <span>🎯 Pass: ${paper.passScore}/${paper.totalScore}</span>
+              </div>
+              <a href="exam.html?paper=${encodeURIComponent(paper.id)}" class="btn-primary btn-block">
+                Start Exam (試験開始) →
+              </a>
+            `;
+            grid.appendChild(card);
+          });
+        } catch (fallbackErr) {
+          grid.innerHTML = `
+            <div class="error-box">
+              <strong>No Papers Available:</strong> Please log in to the <a href="admin.html">Admin Panel</a> to publish your first exam paper.
             </div>
-            <h4>${paper.title}</h4>
-            <p class="paper-subtitle">${paper.subtitle}</p>
-            <div class="paper-meta">
-              <span>📝 ${paper.questionsCount} Questions</span>
-              <span>⏱ ${paper.durationMinutes} Mins</span>
-              <span>🎯 Pass: ${paper.passScore}/${paper.totalScore}</span>
-            </div>
-            <a href="exam.html?paper=${encodeURIComponent(paper.id)}" class="btn-primary btn-block">
-              Start Exam (試験開始) →
-            </a>
           `;
-          grid.appendChild(card);
-        });
-      } catch (err) {
-        grid.innerHTML = `
-          <div class="error-box">
-            <strong>Error loading papers list:</strong> ${err.message}<br>
-            <small>Note: If opening locally without a server, run via VS Code Live Server, GitHub Pages, or Cloudflare Pages.</small>
-          </div>
-        `;
+        }
       }
     }
 
-    document.addEventListener("DOMContentLoaded", loadPapersList);
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    document.addEventListener("DOMContentLoaded", loadPapers);
   </script>
 </body>
 </html>

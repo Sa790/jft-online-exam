@@ -1,3 +1,12 @@
+import { db } from "./firebase-config.js";
+import {
+  doc,
+  getDoc,
+  collection,
+  addDoc,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
 const SECTIONS_META = {
   1: { badge: "Section 1", name: "Script and Vocabulary / 文字と語彙" },
   2: { badge: "Section 2", name: "Conversation and Expression / 会話と表現" },
@@ -5,6 +14,7 @@ const SECTIONS_META = {
   4: { badge: "Section 4", name: "Reading Comprehension / 読解" }
 };
 
+let paperDocId = null;
 let paperData = null;
 let questions = [];
 let currentIndex = 0;
@@ -16,19 +26,33 @@ let secondsLeft = 3600;
 let timerId = null;
 let activeAudio = null;
 
-/* ================= INITIALIZE PAPER FROM URL ================= */
+/* ================= LOAD PAPER FROM FIRESTORE OR LOCAL JSON ================= */
 async function initExamPage() {
   const params = new URLSearchParams(window.location.search);
-  const paperId = params.get("paper") || "paper1";
+  const firestoreId = params.get("id");
+  const fallbackPaperSlug = params.get("paper");
 
   try {
-    const response = await fetch(`papers/${encodeURIComponent(paperId)}.json`);
-    if (!response.ok) throw new Error(`Could not load papers/${paperId}.json`);
-    paperData = await response.json();
+    if (firestoreId) {
+      paperDocId = firestoreId;
+      const docRef = doc(db, "papers", firestoreId);
+      const docSnap = await getDoc(docRef);
+      if (!docSnap.exists()) throw new Error("Exam paper not found in database.");
+      paperData = docSnap.data();
+    } else {
+      const slug = fallbackPaperSlug || "paper1";
+      paperDocId = slug;
+      const res = await fetch(`papers/${encodeURIComponent(slug)}.json`);
+      if (!res.ok) throw new Error(`Could not load papers/${slug}.json`);
+      paperData = await res.json();
+    }
+
     questions = paperData.questions || [];
+    if (questions.length === 0) throw new Error("This paper has no questions.");
 
     document.getElementById("inst-paper-title").textContent = paperData.title || "JFT-Basic Mock Exam";
-    document.getElementById("inst-paper-subtitle").textContent = paperData.subtitle || "国際交流基金日本語基礎テスト";
+    document.getElementById("inst-paper-subtitle").textContent =
+      paperData.subtitle || `Level: ${paperData.level || "A2"} • ${questions.length} Questions`;
 
     const startBtn = document.getElementById("btn-begin-exam");
     startBtn.disabled = false;
@@ -82,7 +106,12 @@ function bindGlobalEvents() {
 /* ================= START & COUNTDOWN TIMER ================= */
 function beginExam() {
   const nameVal = document.getElementById("candidate-name-input").value.trim();
-  candidateName = nameVal || "JFT Candidate";
+  if (!nameVal) {
+    alert("කරුණාකර ඔබේ නම ඇතුළත් කරන්න (Please enter your name).");
+    document.getElementById("candidate-name-input").focus();
+    return;
+  }
+  candidateName = nameVal;
 
   userAnswers = new Array(questions.length).fill(null);
   markedQuestions = new Array(questions.length).fill(false);
@@ -131,15 +160,15 @@ function renderQuestion(idx) {
   currentIndex = idx;
   const q = questions[idx];
 
-  const secMeta = SECTIONS_META[q.section];
+  const secMeta = SECTIONS_META[q.section] || SECTIONS_META[1];
   document.getElementById("topbar-sec-badge").textContent = secMeta.badge;
   document.getElementById("topbar-sec-title").textContent = secMeta.name;
-  document.getElementById("q-counter-label").textContent = `Question ${q.id} / ${questions.length}`;
+  document.getElementById("q-counter-label").textContent = `Question ${q.id || idx + 1} / ${questions.length}`;
 
   updateQuestionStateBadge();
 
-  document.getElementById("q-instruction-box").textContent = q.instruction;
-  document.getElementById("q-prompt-box").innerHTML = q.prompt;
+  document.getElementById("q-instruction-box").textContent = q.instruction || "";
+  document.getElementById("q-prompt-box").innerHTML = q.prompt || "";
 
   const mediaBox = document.getElementById("q-extra-media");
   mediaBox.innerHTML = "";
@@ -175,7 +204,7 @@ function renderQuestion(idx) {
   // Options
   const optionsBox = document.getElementById("q-options-box");
   optionsBox.innerHTML = "";
-  q.options.forEach((opt, optIdx) => {
+  (q.options || []).forEach((opt, optIdx) => {
     const isChosen = userAnswers[idx] === optIdx;
     const label = document.createElement("label");
     label.className = `option-row ${isChosen ? "selected" : ""}`;
@@ -195,7 +224,7 @@ function renderQuestion(idx) {
     optionsBox.appendChild(label);
   });
 
-  // Footer Controls
+  // Footer Buttons
   document.getElementById("btn-prev-q").disabled = idx === 0;
   document.getElementById("btn-next-q").textContent =
     idx === questions.length - 1 ? "Finish & Submit ▶" : "Next ▶";
@@ -249,7 +278,7 @@ function handlePlayAudio(idx) {
   if (btn) btn.disabled = true;
   if (badge) badge.textContent = `Playing... (Plays remaining: ${remaining}/2)`;
 
-  // 1. Play MP3 if audioUrl is provided in JSON
+  // 1. Play MP3 URL if provided
   if (q.audioUrl && q.audioUrl.trim() !== "") {
     activeAudio = new Audio(q.audioUrl);
     activeAudio.onended = () => completeAudioTurn(idx, remaining);
@@ -258,7 +287,7 @@ function handlePlayAudio(idx) {
     return;
   }
 
-  // 2. Fallback to Japanese Web Speech API (ja-JP) with male/female voice differentiation
+  // 2. Web Speech API (ja-JP) with Male/Female Pitch Differentiation
   if (!("speechSynthesis" in window)) {
     alert("Japanese Text-to-Speech is not supported in this browser.");
     completeAudioTurn(idx, remaining);
@@ -267,11 +296,10 @@ function handlePlayAudio(idx) {
 
   window.speechSynthesis.cancel();
   const voices = window.speechSynthesis.getVoices();
-  const jaVoices = voices.filter(v => v.lang.toLowerCase().includes("ja"));
-  const defaultJaVoice = jaVoices[0] || null;
+  const jaVoice = voices.find(v => v.lang.toLowerCase().includes("ja")) || null;
 
-  // Split by speaker prefixes (男： / 女：)
-  const segments = q.audioScript.split(/(?=男：|女：)/g).map(s => s.trim()).filter(Boolean);
+  const scriptText = q.audioScript || "";
+  const segments = scriptText.split(/(?=男：|女：)/g).map(s => s.trim()).filter(Boolean);
   let step = 0;
 
   function speakSegment() {
@@ -287,11 +315,10 @@ function handlePlayAudio(idx) {
 
     const utter = new SpeechSynthesisUtterance(textOnly);
     utter.lang = "ja-JP";
-    if (defaultJaVoice) utter.voice = defaultJaVoice;
+    if (jaVoice) utter.voice = jaVoice;
 
-    // Distinct pitch & speed for Male vs Female speakers
     if (isFemale) {
-      utter.pitch = 1.24;
+      utter.pitch = 1.25;
       utter.rate = 0.95;
     } else if (isMale) {
       utter.pitch = 0.85;
@@ -343,6 +370,12 @@ function buildNavigatorGrid() {
   ];
 
   sectionGroups.forEach(group => {
+    const matching = questions
+      .map((q, idx) => ({ q, idx }))
+      .filter(item => item.q.section === group.sec);
+
+    if (matching.length === 0) return;
+
     const wrap = document.createElement("div");
     wrap.className = "nav-sec-block";
 
@@ -354,15 +387,13 @@ function buildNavigatorGrid() {
     const grid = document.createElement("div");
     grid.className = "nav-numbers-grid";
 
-    questions.forEach((q, idx) => {
-      if (q.section === group.sec) {
-        const btn = document.createElement("button");
-        btn.className = "num-btn";
-        btn.id = `nav-q-${idx}`;
-        btn.textContent = q.id;
-        btn.addEventListener("click", () => renderQuestion(idx));
-        grid.appendChild(btn);
-      }
+    matching.forEach(({ q, idx }) => {
+      const btn = document.createElement("button");
+      btn.className = "num-btn";
+      btn.id = `nav-q-${idx}`;
+      btn.textContent = q.id || idx + 1;
+      btn.addEventListener("click", () => renderQuestion(idx));
+      grid.appendChild(btn);
     });
 
     wrap.appendChild(grid);
@@ -386,7 +417,7 @@ function updateNavigatorStyles() {
   });
 }
 
-/* ================= SUBMIT & RESULTS ================= */
+/* ================= SUBMIT & SAVE RESULT TO FIRESTORE ================= */
 function openSubmitModal() {
   const answered = userAnswers.filter(a => a !== null).length;
   const unanswered = questions.length - answered;
@@ -401,7 +432,7 @@ function openSubmitModal() {
   document.getElementById("submit-confirm-modal").style.display = "flex";
 }
 
-function finalizeExam() {
+async function finalizeExam() {
   clearInterval(timerId);
   stopAudioPlayback();
   document.getElementById("submit-confirm-modal").style.display = "none";
@@ -410,16 +441,18 @@ function finalizeExam() {
 
   let totalCorrect = 0;
   const secBreakdown = {
-    1: { title: "1. Script & Vocabulary", correct: 0, total: 15 },
-    2: { title: "2. Conversation & Expression", correct: 0, total: 15 },
-    3: { title: "3. Listening Comprehension", correct: 0, total: 10 },
-    4: { title: "4. Reading Comprehension", correct: 0, total: 10 }
+    1: { title: "1. Script & Vocabulary", correct: 0, total: 0 },
+    2: { title: "2. Conversation & Expression", correct: 0, total: 0 },
+    3: { title: "3. Listening Comprehension", correct: 0, total: 0 },
+    4: { title: "4. Reading Comprehension", correct: 0, total: 0 }
   };
 
   questions.forEach((q, idx) => {
+    const sec = q.section || 1;
+    if (secBreakdown[sec]) secBreakdown[sec].total++;
     if (userAnswers[idx] === q.answer) {
       totalCorrect++;
-      secBreakdown[q.section].correct++;
+      if (secBreakdown[sec]) secBreakdown[sec].correct++;
     }
   });
 
@@ -443,6 +476,7 @@ function finalizeExam() {
   const secGrid = document.getElementById("res-sections-grid");
   secGrid.innerHTML = "";
   Object.values(secBreakdown).forEach(sec => {
+    if (sec.total === 0) return;
     const pct = Math.round((sec.correct / sec.total) * 100);
     secGrid.innerHTML += `
       <div class="sec-card">
@@ -458,6 +492,26 @@ function finalizeExam() {
 
   renderReviewItems("all");
   window.scrollTo({ top: 0, behavior: "smooth" });
+
+  // Save result to Firestore 'results' collection
+  const saveStatusEl = document.getElementById("res-save-status");
+  try {
+    await addDoc(collection(db, "results"), {
+      candidateName: candidateName,
+      paperId: paperDocId,
+      paperTitle: paperData.title || "JFT-Basic Exam",
+      score: totalScore,
+      maxScore: maxScore,
+      correctCount: totalCorrect,
+      totalQuestions: questions.length,
+      passed: passed,
+      submittedAt: serverTimestamp()
+    });
+    saveStatusEl.textContent = "✔ Result saved to server records.";
+  } catch (err) {
+    console.warn("Could not save result to Firestore:", err);
+    saveStatusEl.textContent = "";
+  }
 }
 
 function renderReviewItems(filterMode) {
@@ -474,16 +528,18 @@ function renderReviewItems(filterMode) {
     const chosenStr = chosen !== null ? `${chosen + 1}. ${q.options[chosen]}` : "Not Answered";
     const correctStr = `${q.answer + 1}. ${q.options[q.answer]}`;
 
-    const contextBlock = q.section === 3
+    const contextBlock = q.section === 3 && q.audioScript
       ? `<div style="background:#f1f5f9; padding:10px 14px; border-radius:6px; margin:8px 0; font-size:0.92rem;"><strong>🎧 Audio Script:</strong><br>${q.audioScript}</div>`
       : q.passage
       ? `<div style="background:#f8fafc; border:1px solid #cbd5e1; padding:10px 14px; border-radius:6px; margin:8px 0; font-size:0.92rem; white-space:pre-line;">${q.passage}</div>`
       : "";
 
+    const secBadge = (SECTIONS_META[q.section] || SECTIONS_META[1]).badge;
+
     listEl.innerHTML += `
       <div class="review-card ${isCorrect ? "is-correct" : "is-wrong"}">
         <div class="review-head">
-          <span>Q${q.id}. [${SECTIONS_META[q.section].badge}] ${markedQuestions[idx] ? "★ Marked" : ""}</span>
+          <span>Q${q.id || idx + 1}. [${secBadge}] ${markedQuestions[idx] ? "★ Marked" : ""}</span>
           <span style="color:${isCorrect ? "#16a34a" : "#dc2626"};">
             ${isCorrect ? "✔ Correct (+5)" : "✘ Incorrect (0)"}
           </span>
@@ -495,14 +551,14 @@ function renderReviewItems(filterMode) {
           <div style="margin-top:4px;"><strong>Correct Answer:</strong> <span style="color:#15803d; font-weight:700;">${correctStr}</span></div>
         </div>
         <div class="sinhala-note">
-          <strong>සිංහල පැහැදිලි කිරීම:</strong> ${q.explanationSi}
+          <strong>සිංහල පැහැදිලි කිරීම:</strong> ${q.explanationSi || q.explanation || ""}
         </div>
       </div>
     `;
   });
 
   if (listEl.innerHTML === "") {
-    listEl.innerHTML = `<div class="loading-box" style="text-align:center;">No questions found for this filter.</div>`;
+    listEl.innerHTML = `<div class="loading-box" style="text-align:center;">No questions match this filter.</div>`;
   }
 }
 
