@@ -1,0 +1,322 @@
+[
+  {
+    "id": "k1",
+    "category": "Numbers & Time",
+    "kanji": "一時",
+    "reading": "いちじ",
+    "romaji": "ichiji",
+    "sinhala": "පළමු පැය / 1.00ට",
+    "example": "一時にお会いしましょう。",
+    "exampleSi": "1.00ට හමුවෙමු."
+  },
+  {
+    "id": "k2",
+    "category": "Numbers & Time",
+    "kanji": "半分",
+    "reading": "はんぶん",
+    "romaji": "hanbun",
+    "sinhala": "භාගය",
+    "example": "りんごを半分に切ります。",
+    "exampleSi": "ඇපල් ගෙඩිය භාගයකට කපනවා."
+  },
+  {
+    "id": "k3",
+    "category": "Numbers & Time",
+    "kanji": "月曜日",
+    "reading": "げつようび",
+    "romaji": "getsuyoubi",
+    "sinhala": "සඳුදා",
+    "example": "月曜日に仕事があります。",
+    "exampleSi": "සඳුදා වැඩ තියෙනවා."
+  },
+  {
+    "id": "k4",
+    "category": "Numbers & Time",
+    "kanji": "火曜日",
+    "reading": "かようび",
+    "romaji": "kayoubi",
+    "sinhala": "අඟහරුවාදා",
+    "example": "火曜日は休みです。",
+    "exampleSi": "අඟහරුවාදා නිවාඩු දවසක්."
+  },
+  {
+    "id": "k5",
+    "category": "Numbers & Time",
+    "kanji": "毎日",
+    "reading": "まいにち",
+    "romaji": "mainichi",
+    "sinhala": "හැමදාම",
+    "example": "毎日日本語を勉強します。",
+    "exampleSi": "මම හැමදාම ජපන් භාෂාව ඉගෙන ගන්නවා."
+  },
+  {
+    "id": "k6",
+    "category": "Numbers & Time",
+    "kanji": "時間",
+    "reading": "じかん",
+    "romaji": "jikan",
+    "sinhala": "වේලාව / පැය",
+    "example": "今、時間がありますか。",
+    "exampleSi": "දැන් වේලාවක් තියෙනවාද?"
+  },
+  {
+    "id": "k7",
+    "category": "Numbers & Time",
+    "kanji": "今日",
+    "reading": "きょう",
+    "romaji": "kyou",
+    "sinhala": "අද",
+    "example": "今日はいい天気ですね。",
+    "exampleSi": "අද හොඳ කාලගුණයක් නේද."
+  },
+  {
+    "id": "k8",
+    "category": "Numbers & Time",
+    "kanji": "明日",
+    "reading": "あした",
+    "romaji": "ashita",
+    "sinhala": "හෙට",
+    "example": "明日、テストがあります。",
+    "exampleSi": "හෙට විභාගයක් තියෙනවා."
+  },
+  {
+    "id": "k9",
+    "category": "Daily Life & People",
+    "kanji": "私",
+    "reading": "わたし",
+    "romaji": "watashi",
+    "sinhala": "මම",
+    "example": "私はスリランカ人です。",
+    "exampleSi": "මම ශ්‍රී ලාංකිකයෙක්."
+  },
+  {
+    "id": "k10",
+    "category": "Daily Life & People",
+    "kanji": "友達",
+    "reading": "ともだち",
+    "romaji": "tomodachi",
+    "sinhala": "යාළුවා",
+    "example": "友達と映画を見ます。",
+    "exampleSi": "යාළුවා එක්ක චිත්‍රපටයක් බලනවා."
+  },
+  {
+    "id": "k11",
+    "category": "Daily Life & People",
+    "kanji": "父",
+    "reading": "ちち",
+    "romaji": "chichi",
+    "sinhala": "මගේ තාත්තා",
+    "example": "父は会社員です。",
+    "exampleSi": "මගේ තාත්තා කාර්යාල සේවකයෙක්."
+  },
+  {
+    "id": "k12",
+    "category": "Daily Life & People",
+    "kanji": "母",
+    "reading": "はは",
+    "romaji": "haha",
+    "sinhala": "මගේ අම්මා",
+    "example": "母の料理はおいしいです。",
+    "exampleSi": "මගේ අම්මාගේ කෑම රසයි."
+  },
+  {
+    "id": "k13",
+    "category": "Daily Life & People",
+    "kanji": "家族",
+    "reading": "かぞく",
+    "romaji": "kazoku",
+    "sinhala": "පවුල",
+    "example": "家族は四人です。",
+    "exampleSi": "පවුලේ හතර දෙනෙක් ඉන්නවා."
+  },
+  {
+    "id": "k14",
+    "category": "Daily Life & People",
+    "kanji": "男の人",
+    "reading": "おとこのひと",
+    "romaji": "otoko no hito",
+    "sinhala": "පිරිමි කෙනා",
+    "example": "あの男の人は先生です。",
+    "exampleSi": "අර පිරිමි කෙනා ගුරුවරයෙක්."
+  },
+  {
+    "id": "k15",
+    "category": "Daily Life & People",
+    "kanji": "女の人",
+    "reading": "おんなのひと",
+    "romaji": "onna no hito",
+    "sinhala": "ගැහැණු කෙනා",
+    "example": "あの女の人は親切です。",
+    "exampleSi": "අර ගැහැණු කෙනා කරුණාවන්තයි."
+  },
+  {
+    "id": "k16",
+    "category": "Travel & Directions",
+    "kanji": "駅",
+    "reading": "えき",
+    "romaji": "eki",
+    "sinhala": "දුම්රිය ස්ථානය",
+    "example": "駅まで歩いて十分です。",
+    "exampleSi": "ස්ටේෂන් එකට පයින් විනාඩි 10යි."
+  },
+  {
+    "id": "k17",
+    "category": "Travel & Directions",
+    "kanji": "電車",
+    "reading": "でんしゃ",
+    "romaji": "densha",
+    "sinhala": "දුම්රිය (කෝච්චිය)",
+    "example": "電車で東京へ行きます。",
+    "exampleSi": "කෝච්චියෙන් ටෝකියෝ යනවා."
+  },
+  {
+    "id": "k18",
+    "category": "Travel & Directions",
+    "kanji": "右",
+    "reading": "みぎ",
+    "romaji": "migi",
+    "sinhala": "දකුණ",
+    "example": "次の角を右に曲がってください。",
+    "exampleSi": "ඊළඟ හන්දියෙන් දකුණට හැරෙන්න."
+  },
+  {
+    "id": "k19",
+    "category": "Travel & Directions",
+    "kanji": "左",
+    "reading": "ひだり",
+    "romaji": "hidari",
+    "sinhala": "වම",
+    "example": "銀行は左側にあります。",
+    "exampleSi": "බැංකුව වම් පැත්තේ තියෙනවා."
+  },
+  {
+    "id": "k20",
+    "category": "Travel & Directions",
+    "kanji": "入口",
+    "reading": "いりぐち",
+    "romaji": "iriguchi",
+    "sinhala": "ඇතුළු වන දොරටුව",
+    "example": "入口はあそこです。",
+    "exampleSi": "ඇතුළු වන දොරටුව අතන."
+  },
+  {
+    "id": "k21",
+    "category": "Travel & Directions",
+    "kanji": "出口",
+    "reading": "でぐち",
+    "romaji": "deguchi",
+    "sinhala": "පිටවන දොරටුව",
+    "example": "出口で待ちましょう。",
+    "exampleSi": "පිටවන දොරටුව ළඟ ඉමු."
+  },
+  {
+    "id": "k22",
+    "category": "Shopping & Food",
+    "kanji": "買います",
+    "reading": "かいます",
+    "romaji": "kaimasu",
+    "sinhala": "මිලදී ගන්නවා",
+    "example": "スーパーでパンを買います。",
+    "exampleSi": "සුපර්මාකට් එකෙන් පාන් ගන්නවා."
+  },
+  {
+    "id": "k23",
+    "category": "Shopping & Food",
+    "kanji": "円",
+    "reading": "えん",
+    "romaji": "en",
+    "sinhala": "යෙන් (ජපන් මුදල්)",
+    "example": "これは五百円です。",
+    "exampleSi": "මේක යෙන් 500යි."
+  },
+  {
+    "id": "k24",
+    "category": "Shopping & Food",
+    "kanji": "お店",
+    "reading": "おみせ",
+    "romaji": "omise",
+    "sinhala": "කඩය / සාප්පුව",
+    "example": "あのお店は安いです。",
+    "exampleSi": "අර කඩේ ලාභයි."
+  },
+  {
+    "id": "k25",
+    "category": "Shopping & Food",
+    "kanji": "食べます",
+    "reading": "たべます",
+    "romaji": "tabemasu",
+    "sinhala": "කනවා",
+    "example": "朝ごはんを食べます。",
+    "exampleSi": "උදේ කෑම කනවා."
+  },
+  {
+    "id": "k26",
+    "category": "Shopping & Food",
+    "kanji": "飲みます",
+    "reading": "のみます",
+    "romaji": "nomimasu",
+    "sinhala": "බොනවා",
+    "example": "毎日お茶を飲みます。",
+    "exampleSi": "හැමදාම තේ බොනවා."
+  },
+  {
+    "id": "k27",
+    "category": "Shopping & Food",
+    "kanji": "水",
+    "reading": "みず",
+    "romaji": "mizu",
+    "sinhala": "වතුර",
+    "example": "水をください。",
+    "exampleSi": "වතුර ටිකක් දෙන්න."
+  },
+  {
+    "id": "k28",
+    "category": "Work & Places",
+    "kanji": "会社",
+    "reading": "かいしゃ",
+    "romaji": "kaisha",
+    "sinhala": "සමාගම / කාර්යාලය",
+    "example": "会社は八時半からです。",
+    "exampleSi": "කාර්යාලය පටන් ගන්නේ 8.30ට."
+  },
+  {
+    "id": "k29",
+    "category": "Work & Places",
+    "kanji": "仕事",
+    "reading": "しごと",
+    "romaji": "shigoto",
+    "sinhala": "රැකියාව / වැඩ",
+    "example": "今日の仕事は忙しいです。",
+    "exampleSi": "අද වැඩ ගොඩක් තියෙනවා."
+  },
+  {
+    "id": "k30",
+    "category": "Work & Places",
+    "kanji": "病院",
+    "reading": "びょういん",
+    "romaji": "byouin",
+    "sinhala": "රෝහල",
+    "example": "熱があるので病院へ行きます。",
+    "exampleSi": "උණ තියෙන නිසා රෝහලට යනවා."
+  },
+  {
+    "id": "k31",
+    "category": "Work & Places",
+    "kanji": "学校",
+    "reading": "がっこう",
+    "romaji": "gakkou",
+    "sinhala": "පාසල",
+    "example": "日本語学校に通っています。",
+    "exampleSi": "ජපන් භාෂා පාසලට යනවා."
+  },
+  {
+    "id": "k32",
+    "category": "Work & Places",
+    "kanji": "銀行",
+    "reading": "ぎんこう",
+    "romaji": "ginkou",
+    "sinhala": "බැංකුව",
+    "example": "銀行はお金をおろす所です。",
+    "exampleSi": "බැංකුව කියන්නේ සල්ලි ගන්න තැන."
+  }
+]
