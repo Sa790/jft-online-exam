@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JFT Kanji Practice | JFT Online Exam</title>
+  <link rel="icon" type="image/png" href="favicon.png?v=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=5" />
+  <style>
+    .kanji-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kanji-search-input {
+      flex: 1;
+      min-width: 240px;
+      padding: 10px 14px;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 0.92rem;
+    }
+    .progress-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .progress-track {
+      height: 10px;
+      background: var(--border-color);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0284c7, #10b981);
+      transition: width 0.3s ease;
+    }
+    .kanji-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 18px;
+    }
+    /* Flip Card */
+    .flip-card {
+      background: transparent;
+      height: 230px;
+      perspective: 1000px;
+      cursor: pointer;
+    }
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.5s;
+      transform-style: preserve-3d;
+    }
+    .flip-card.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+    .flip-front, .flip-back {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 14px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      box-shadow: var(--shadow-sm);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .flip-back {
+      transform: rotateY(180deg);
+      background: var(--bg-subtle);
+    }
+    .kanji-char-big {
+      font-family: "Noto Sans JP", sans-serif;
+      font-size: 3rem;
+      font-weight: 700;
+      text-align: center;
+      margin: auto 0;
+      color: var(--text-main);
+    }
+    .kanji-meta-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .kanji-hint {
+      text-align: center;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+    }
+    .kanji-reading {
+      font-family: "Noto Sans JP", sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--primary-accent);
+    }
+    .kanji-romaji {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .kanji-sinhala {
+      font-size: 0.96rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .kanji-example {
+      font-size: 0.8rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 6px 8px;
+      border-radius: 8px;
+      line-height: 1.45;
+    }
+    .kanji-card-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .btn-mini {
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-mini.active-done {
+      background: #dcfce7;
+      color: #15803d;
+      border-color: #86efac;
+    }
+    .btn-mini.active-review {
+      background: #fef3c7;
+      color: #b45309;
+      border-color: #fcd34d;
+    }
+    /* Quiz Box */
+    .quiz-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 680px;
+      margin: 0 auto;
+      box-shadow: var(--shadow-md);
+      display: none;
+    }
+    .quiz-kanji-display {
+      font-family: "Noto Sans JP", sans-serif;
+      font-size: 3.4rem;
+      font-weight: 700;
+      text-align: center;
+      margin: 18px 0;
+    }
+    .quiz-options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .quiz-opt-btn {
+      padding: 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-family: "Noto Sans JP", sans-serif;
+      font-size: 1.08rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .quiz-opt-btn:hover:not(:disabled) {
+      border-color: var(--primary-accent);
+    }
+    .quiz-opt-btn.correct {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+    .quiz-opt-btn.wrong {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+    @media (max-width: 600px) {
+      .quiz-options-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-logo">漢</div>
+        <div>
+          <h1>JFT Kanji Practice <span class="badge-pill">A2 / Irodori</span></h1>
+          <p>Interactive Flashcards • Japanese Voice • Quick Quiz</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="theme-toggle" class="btn-theme-toggle">🌙 Dark</button>
+        <a href="index.html" class="btn-admin-link">← Exam Papers</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div class="progress-card">
+      <div class="progress-top">
+        <span>Your Learning Progress (පාඩම් කළ Kanji)</span>
+        <span id="progress-text">0 / 0 (0%)</span>
+      </div>
+      <div class="progress-track">
+        <div id="progress-fill" class="progress-fill"></div>
+      </div>
+    </div>
+
+    <div class="kanji-top-bar">
+      <input type="text" id="kanji-search" class="kanji-search-input" placeholder="Search by Kanji, Hiragana, Romaji or Sinhala..." />
+      <button id="btn-toggle-quiz" class="btn-primary">⚡ Start 10-Q Quick Quiz</button>
+    </div>
+
+    <div id="category-pills" class="filter-pills"></div>
+
+    <!-- Flashcards View -->
+    <div id="kanji-grid" class="kanji-grid"></div>
+
+    <!-- Quick Quiz View -->
+    <div id="quiz-panel" class="quiz-panel">
+      <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.9rem;">
+        <span id="quiz-progress">Question 1 / 10</span>
+        <span id="quiz-score">Score: 0</span>
+      </div>
+      <p style="text-align:center; color:var(--text-muted); margin-top:10px; font-size:0.9rem;">
+        මේ Kanji එක නිවැරදිව කියවන්නේ කොහොමද?
+      </p>
+      <div id="quiz-kanji" class="quiz-kanji-display">病院</div>
+      <div style="text-align:center;">
+        <button id="quiz-speak-btn" class="btn-mini">🔊 Listen</button>
+      </div>
+      <div id="quiz-options" class="quiz-options-grid"></div>
+      <div id="quiz-feedback" style="text-align:center; margin-top:14px; font-weight:700; min-height:24px;"></div>
+      <div style="display:flex; justify-content:space-between; margin-top:16px;">
+        <button id="btn-exit-quiz" class="btn-secondary">← Back to Cards</button>
+        <button id="btn-next-quiz" class="btn-primary" style="display:none;">Next ▶</button>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Powered by <span class="footer-credit">Suresh Anthani Wickramanayaka</span></p>
+    </div>
+  </footer>
+
+  <script>
+    let allKanji = [];
+    let activeCategory = "All";
+    let mastered = new Set(JSON.parse(localStorage.getItem("jft_kanji_mastered") || "[]"));
+    let reviewList = new Set(JSON.parse(localStorage.getItem("jft_kanji_review") || "[]"));
+
+    // Theme Toggle
+    const themeBtn = document.getElementById("theme-toggle");
+    const savedTheme = localStorage.getItem("jft_theme") || "light";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    themeBtn.textContent = savedTheme === "dark" ? "☀️ Light" : "🌙 Dark";
+    themeBtn.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("jft_theme", next);
+      themeBtn.textContent = next === "dark" ? "☀️ Light" : "🌙 Dark";
+    });
+
+    // Reliable Japanese Voice
+    function speakJapanese(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "ja-JP";
+      utter.rate = 0.9;
+      const jaVoice = window.speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().includes("ja"));
+      if (jaVoice) utter.voice = jaVoice;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function updateProgress() {
+      const total = allKanji.length;
+      const done = mastered.size;
+      const pct = total ? Math.round((done / total) * 100) : 0;
+      document.getElementById("progress-text").textContent = `${done} / ${total} (${pct}%)`;
+      document.getElementById("progress-fill").style.width = `${pct}%`;
+    }
+
+    function renderCategories() {
+      const cats = ["All", "⭐ Review", ...new Set(allKanji.map(k => k.category))];
+      const container = document.getElementById("category-pills");
+      container.innerHTML = "";
+      cats.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.className = `filter-pill ${cat === activeCategory ? "active" : ""}`;
+        btn.textContent = cat;
+        btn.addEventListener("click", () => {
+          activeCategory = cat;
+          renderCategories();
+          renderCards();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderCards() {
+      const q = document.getElementById("kanji-search").value.trim().toLowerCase();
+      const grid = document.getElementById("kanji-grid");
+      grid.innerHTML = "";
+
+      const filtered = allKanji.filter(k => {
+        const catOk =
+          activeCategory === "All" ||
+          (activeCategory === "⭐ Review" ? reviewList.has(k.id) : k.category === activeCategory);
+        const searchOk =
+          !q ||
+          k.kanji.includes(q) ||
+          k.reading.includes(q) ||
+          k.romaji.toLowerCase().includes(q) ||
+          k.sinhala.toLowerCase().includes(q);
+        return catOk && searchOk;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p style="color:var(--text-muted); grid-column:1/-1; text-align:center; padding:30px;">Kanji හමු වුණේ නැහැ.</p>`;
+        return;
+      }
+
+      filtered.forEach(k => {
+        const isDone = mastered.has(k.id);
+        const isRev = reviewList.has(k.id);
+
+        const card = document.createElement("div");
+        card.className = "flip-card";
+        card.innerHTML = `
+          <div class="flip-card-inner">
+            <div class="flip-front">
+              <div class="kanji-meta-top">
+                <span>${k.category}</span>
+                <span>${isDone ? "✅ Mastered" : isRev ? "⭐ Review" : ""}</span>
+              </div>
+              <div class="kanji-char-big">${k.kanji}</div>
+              <div class="kanji-hint">Tap to flip • ක්ලික් කරලා තේරුම බලන්න</div>
+            </div>
+            <div class="flip-back">
+              <div>
+                <div class="kanji-reading">${k.reading}</div>
+                <div class="kanji-romaji">${k.romaji}</div>
+                <div class="kanji-sinhala">${k.sinhala}</div>
+                <div class="kanji-example">
+                  <strong>${k.example}</strong><br>
+                  <span style="color:var(--text-muted);">${k.exampleSi}</span>
+                </div>
+              </div>
+              <div class="kanji-card-actions">
+                <button class="btn-mini btn-listen">🔊 Listen</button>
+                <div style="display:flex; gap:5px;">
+                  <button class="btn-mini btn-review ${isRev ? "active-review" : ""}">⭐</button>
+                  <button class="btn-mini btn-done ${isDone ? "active-done" : ""}">✅</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        card.addEventListener("click", (e) => {
+          if (e.target.closest("button")) return;
+          card.classList.toggle("flipped");
+        });
+
+        card.querySelector(".btn-listen").addEventListener("click", (e) => {
+          e.stopPropagation();
+          speakJapanese(`${k.kanji}。${k.example}`);
+        });
+
+        card.querySelector(".btn-done").addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (mastered.has(k.id)) mastered.delete(k.id);
+          else { mastered.add(k.id); reviewList.delete(k.id); }
+          localStorage.setItem("jft_kanji_mastered", JSON.stringify([...mastered]));
+          localStorage.setItem("jft_kanji_review", JSON.stringify([...reviewList]));
+          updateProgress();
+          renderCards();
+        });
+
+        card.querySelector(".btn-review").addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (reviewList.has(k.id)) reviewList.delete(k.id);
+          else reviewList.add(k.id);
+          localStorage.setItem("jft_kanji_review", JSON.stringify([...reviewList]));
+          renderCards();
+        });
+
+        grid.appendChild(card);
+      });
+    }
+
+    document.getElementById("kanji-search").addEventListener("input", renderCards);
+
+    /* ================= 10-QUESTION QUICK QUIZ ================= */
+    let quizItems = [];
+    let quizIdx = 0;
+    let quizScore = 0;
+
+    document.getElementById("btn-toggle-quiz").addEventListener("click", () => {
+      if (allKanji.length < 4) return;
+      quizItems = [...allKanji].sort(() => Math.random() - 0.5).slice(0, Math.min(10, allKanji.length));
+      quizIdx = 0;
+      quizScore = 0;
+      document.getElementById("kanji-grid").style.display = "none";
+      document.getElementById("category-pills").style.display = "none";
+      document.getElementById("quiz-panel").style.display = "block";
+      showQuizQuestion();
+    });
+
+    document.getElementById("btn-exit-quiz").addEventListener("click", () => {
+      document.getElementById("quiz-panel").style.display = "none";
+      document.getElementById("kanji-grid").style.display = "grid";
+      document.getElementById("category-pills").style.display = "flex";
+    });
+
+    function showQuizQuestion() {
+      const q = quizItems[quizIdx];
+      document.getElementById("quiz-progress").textContent = `Question ${quizIdx + 1} / ${quizItems.length}`;
+      document.getElementById("quiz-score").textContent = `Score: ${quizScore}`;
+      document.getElementById("quiz-kanji").textContent = q.kanji;
+      document.getElementById("quiz-feedback").textContent = "";
+      document.getElementById("btn-next-quiz").style.display = "none";
+
+      document.getElementById("quiz-speak-btn").onclick = () => speakJapanese(q.kanji);
+
+      const distractors = allKanji
+        .filter(item => item.id !== q.id)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3);
+      const options = [q, ...distractors].sort(() => Math.random() - 0.5);
+
+      const optsEl = document.getElementById("quiz-options");
+      optsEl.innerHTML = "";
+
+      options.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "quiz-opt-btn";
+        btn.textContent = opt.reading;
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".quiz-opt-btn").forEach(b => (b.disabled = true));
+          const fb = document.getElementById("quiz-feedback");
+          if (opt.id === q.id) {
+            btn.classList.add("correct");
+            quizScore++;
+            fb.style.color = "#16a34a";
+            fb.textContent = `✅ නිවැරදියි! (${q.romaji} — ${q.sinhala})`;
+          } else {
+            btn.classList.add("wrong");
+            fb.style.color = "#dc2626";
+            fb.textContent = `❌ වැරදියි! නිවැරදි පිළිතුර: ${q.reading} (${q.sinhala})`;
+          }
+          document.getElementById("quiz-score").textContent = `Score: ${quizScore}`;
+          document.getElementById("btn-next-quiz").style.display = "inline-flex";
+          document.getElementById("btn-next-quiz").textContent =
+            quizIdx === quizItems.length - 1 ? "Finish Quiz" : "Next ▶";
+        });
+        optsEl.appendChild(btn);
+      });
+    }
+
+    document.getElementById("btn-next-quiz").addEventListener("click", () => {
+      if (quizIdx < quizItems.length - 1) {
+        quizIdx++;
+        showQuizQuestion();
+      } else {
+        alert(`Quiz Finished! ඔයාගේ ලකුණු: ${quizScore} / ${quizItems.length}`);
+        document.getElementById("btn-exit-quiz").click();
+      }
+    });
+
+    // Load kanji-data.json
+    fetch("kanji-data.json")
+      .then(res => res.json())
+      .then(data => {
+        allKanji = data;
+        updateProgress();
+        renderCategories();
+        renderCards();
+      })
+      .catch(err => {
+        document.getElementById("kanji-grid").innerHTML =
+          `<p style="color:#dc2626;">Error loading kanji-data.json: ${err.message}</p>`;
+      });
+  </script>
+</body>
+</html>
