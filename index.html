@@ -40,6 +40,17 @@
 
   <!-- Gamified Hero Banner -->
   <section class="hero-gamified">
+    <!-- Floating 3D Glass Cube -->
+    <div class="hero-cube-scene" aria-hidden="true">
+      <div class="hero-3d-cube">
+        <div class="cube-face cube-front">あ</div>
+        <div class="cube-face cube-back">漢</div>
+        <div class="cube-face cube-right">ア</div>
+        <div class="cube-face cube-left">学</div>
+        <div class="cube-face cube-top">⛩️</div>
+        <div class="cube-face cube-bottom">A2</div>
+      </div>
+    </div>
     <div class="container hero-gamified-inner">
       <div class="hero-left">
         <span class="glow-pill">⚡ OFFICIAL CBT FORMAT • A2 LEVEL</span>
@@ -334,6 +345,23 @@
     }
 
     document.addEventListener("DOMContentLoaded", loadPapers);
+  </script>
+  <script>
+    // Lightweight 3D Mouse-Tilt Effect for Desktop Cards
+    if (window.matchMedia("(pointer: fine)").matches) {
+      document.addEventListener("mousemove", (e) => {
+        const card = e.target.closest(".gamified-card, .sidebar-card");
+        if (!card) return;
+        const rect = card.getBoundingClientRect();
+        const x = (e.clientX - rect.left) / rect.width - 0.5;
+        const y = (e.clientY - rect.top) / rect.height - 0.5;
+        card.style.transform = `perspective(700px) rotateX(${(-y * 7).toFixed(2)}deg) rotateY(${(x * 7).toFixed(2)}deg) translateY(-3px)`;
+      });
+      document.addEventListener("mouseout", (e) => {
+        const card = e.target.closest(".gamified-card, .sidebar-card");
+        if (card) card.style.transform = "";
+      });
+    }
   </script>
 </body>
 </html>
