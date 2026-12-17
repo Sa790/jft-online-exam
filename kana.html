@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hiragana & Katakana Practice | JFT Online Exam</title>
+  <link rel="icon" type="image/png" href="favicon.png?v=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=5" />
+  <style>
+    .kana-progress-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .progress-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .progress-track {
+      height: 9px;
+      background: var(--border-color);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0284c7, #10b981);
+      transition: width 0.3s ease;
+    }
+    .progress-fill.kata {
+      background: linear-gradient(90deg, #8b5cf6, #ec4899);
+    }
+    .kana-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .script-tabs {
+      display: flex;
+      gap: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      padding: 4px;
+      border-radius: 12px;
+    }
+    .script-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-main);
+      padding: 8px 18px;
+      border-radius: 9px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .script-tab.active {
+      background: #0284c7;
+      color: #ffffff;
+    }
+    .script-tab.active.kata-tab {
+      background: #7c3aed;
+    }
+    .kana-actions-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn-outline-sm {
+      border: 1px solid var(--border-color);
+      background: var(--bg-card);
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-outline-sm.active {
+      border-color: #f59e0b;
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .filter-pill {
+      background: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .filter-pill:hover {
+      border-color: var(--primary-accent);
+    }
+    .filter-pill.active {
+      background: #0284c7;
+      color: #ffffff;
+      border-color: #0284c7;
+    }
+    /* 5-Column Gojuon Grid */
+    .kana-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .kana-grid.yoon-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .kana-tile {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 14px 8px;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.12s, border-color 0.15s;
+      box-shadow: var(--shadow-sm);
+    }
+    .kana-tile:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary-accent);
+    }
+    .kana-tile.mastered {
+      border-color: #16a34a;
+      background: rgba(22, 163, 74, 0.08);
+    }
+    .kana-tile.empty {
+      background: transparent;
+      border: 1px dashed var(--border-color);
+      opacity: 0.25;
+      pointer-events: none;
+      box-shadow: none;
+    }
+    .kana-check {
+      position: absolute;
+      top: 6px;
+      right: 7px;
+      font-size: 0.72rem;
+    }
+    .kana-char {
+      font-family: "Noto Sans JP", sans-serif;
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.2;
+    }
+    .kana-sub {
+      margin-top: 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: opacity 0.15s;
+    }
+    .hide-labels .kana-sub {
+      opacity: 0;
+    }
+    .kana-si {
+      color: var(--primary-accent);
+      font-weight: 700;
+    }
+
+    /* Detail Modal */
+    .kana-modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .kana-modal-overlay.open {
+      display: flex;
+    }
+    .kana-modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 390px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+      position: relative;
+    }
+    .modal-close-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 1.3rem;
+      cursor: pointer;
+    }
+    .modal-char-huge {
+      font-family: "Noto Sans JP", sans-serif;
+      font-size: 4.5rem;
+      font-weight: 700;
+      line-height: 1.1;
+      margin: 8px 0;
+    }
+    .modal-reading {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--primary-accent);
+      margin-bottom: 14px;
+    }
+    .modal-example-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 16px;
+      font-size: 0.92rem;
+    }
+    .modal-example-jp {
+      font-family: "Noto Sans JP", sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .modal-btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    /* Quiz Panel */
+    .quiz-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 640px;
+      margin: 0 auto;
+      box-shadow: var(--shadow-md);
+      display: none;
+    }
+    .quiz-mode-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin: 12px 0 18px;
+    }
+    .quiz-display {
+      font-family: "Noto Sans JP", sans-serif;
+      font-size: 4rem;
+      font-weight: 700;
+      text-align: center;
+      margin: 16px 0;
+      min-height: 76px;
+    }
+    .quiz-options-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .quiz-opt-btn {
+      padding: 14px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      font-family: "Noto Sans JP", sans-serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .quiz-opt-btn:hover:not(:disabled) {
+      border-color: var(--primary-accent);
+    }
+    .quiz-opt-btn.correct {
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #14532d;
+    }
+    .quiz-opt-btn.wrong {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #7f1d1d;
+    }
+
+    @media (max-width: 600px) {
+      .kana-progress-grid { grid-template-columns: 1fr; }
+      .kana-char { font-size: 1.6rem; }
+      .kana-sub { font-size: 0.7rem; }
+      .kana-tile { padding: 10px 4px; }
+      .kana-grid { gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-logo">あ</div>
+        <div>
+          <h1>Hiragana & Katakana <span class="badge-pill">Kana Chart</span></h1>
+          <p>Basic • Dakuten • Combinations • Audio & Quiz</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="theme-toggle" class="btn-theme-toggle">🌙 Dark</button>
+        <a href="kanji.html" class="btn-admin-link">漢 Kanji</a>
+        <a href="index.html" class="btn-admin-link">← Exam Papers</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div class="kana-progress-grid">
+      <div class="progress-card">
+        <div class="progress-top">
+          <span>あ Hiragana Basic Progress</span>
+          <span id="hira-prog-text">0 / 46 (0%)</span>
+        </div>
+        <div class="progress-track">
+          <div id="hira-prog-fill" class="progress-fill"></div>
+        </div>
+      </div>
+      <div class="progress-card">
+        <div class="progress-top">
+          <span>ア Katakana Basic Progress</span>
+          <span id="kata-prog-text">0 / 46 (0%)</span>
+        </div>
+        <div class="progress-track">
+          <div id="kata-prog-fill" class="progress-fill kata"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="kana-controls">
+      <div class="script-tabs">
+        <button id="tab-hira" class="script-tab active">あ Hiragana</button>
+        <button id="tab-kata" class="script-tab">ア Katakana</button>
+      </div>
+      <div class="kana-actions-right">
+        <button id="btn-hide-labels" class="btn-outline-sm">👁 Hide Romaji/සිංහල</button>
+        <button id="btn-start-quiz" class="btn-primary">⚡ Quick Quiz</button>
+      </div>
+    </div>
+
+    <div id="group-pills" class="filter-pills">
+      <button class="filter-pill active" data-group="basic">Basic (46)</button>
+      <button class="filter-pill" data-group="dakuten">Dakuten / Handakuten (25)</button>
+      <button class="filter-pill" data-group="yoon">Combination / Yoon (33)</button>
+    </div>
+
+    <div id="kana-grid" class="kana-grid"></div>
+
+    <!-- Quick Quiz Panel -->
+    <div id="quiz-panel" class="quiz-panel">
+      <div style="display:flex; justify-content:space-between; font-weight:700; font-size:0.9rem;">
+        <span id="quiz-progress">Question 1 / 10</span>
+        <span id="quiz-score">Score: 0</span>
+      </div>
+      <div class="quiz-mode-row">
+        <button class="filter-pill active" data-qmode="read">Read Character</button>
+        <button class="filter-pill" data-qmode="listen">🔊 Listening Quiz</button>
+      </div>
+      <p id="quiz-prompt" style="text-align:center; color:var(--text-muted); font-size:0.92rem;">
+        මේ අකුරේ නිවැරදි ශබ්දය තෝරන්න:
+      </p>
+      <div id="quiz-display" class="quiz-display">あ</div>
+      <div style="text-align:center;">
+        <button id="quiz-listen-btn" class="btn-outline-sm">🔊 Listen</button>
+      </div>
+      <div id="quiz-options" class="quiz-options-grid"></div>
+      <div id="quiz-feedback" style="text-align:center; margin-top:14px; font-weight:700; min-height:24px;"></div>
+      <div style="display:flex; justify-content:space-between; margin-top:16px;">
+        <button id="btn-exit-quiz" class="btn-secondary">← Back to Chart</button>
+        <button id="btn-next-quiz" class="btn-primary" style="display:none;">Next ▶</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Character Detail Modal -->
+  <div id="kana-modal-overlay" class="kana-modal-overlay">
+    <div class="kana-modal">
+      <button id="modal-close" class="modal-close-btn">✕</button>
+      <div id="modal-char" class="modal-char-huge">あ</div>
+      <div id="modal-reading" class="modal-reading">a • අ</div>
+      <div class="modal-example-box">
+        <div id="modal-ex-jp" class="modal-example-jp">あさ (asa)</div>
+        <div id="modal-ex-si" style="color:var(--text-muted);">උදෑසන</div>
+      </div>
+      <div class="modal-btn-row">
+        <button id="modal-listen" class="btn-primary">🔊 Listen</button>
+        <button id="modal-master" class="btn-outline-sm">✅ Mark Mastered</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>Powered by <span class="footer-credit">Suresh Anthani Wickramanayaka</span></p>
+    </div>
+  </footer>
+
+  <script>
+    const BASIC = [
+      ["あ","ア","a","අ","あさ","අසා - උදෑසන"], ["い","イ","i","ඉ","いぬ","ඉනු - බල්ලා"], ["う","ウ","u","උ","うみ","උමි - මුහුද"], ["え","エ","e","එ","えき","එකි - දුම්රිය ස්ථානය"], ["お","オ","o","ඔ","おちゃ","ඔචා - තේ"],
+      ["か","カ","ka","ක","かさ","කසා - කුඩය"], ["き","キ","ki","කි","き","කි - ගස"], ["く","ク","ku","කු","くつ","කුත්සු - සපත්තු"], ["け","ケ","ke","කෙ","いけ","ඉකෙ - පොකුණ"], ["こ","コ","ko","කො","こども","කොදොමො - ළමයා"],
+      ["さ","サ","sa","ස","さかな","සකනා - මාළුවා"], ["し","シ","shi","ෂි","しお","ෂිඔ - ලුණු"], ["す","ス","su","සු","すし","සුෂි - සුෂි"], ["せ","セ","se","සෙ","せんせい","සෙන්සෙයි - ගුරුවරයා"], ["そ","ソ","so","සො","そら","සොරා - අහස"],
+      ["た","タ","ta","ත","たまご","තමගො - බිත්තරය"], ["ち","チ","chi","චි","ちず","චිසු - සිතියම"], ["つ","ツ","tsu","ත්සු","つき","ත්සුකි - සඳ"], ["て","テ","te","තෙ","てがみ","තෙගමි - ලිපිය"], ["と","ト","to","තො","とけい","තොකෙයි - ඔරලෝසුව"],
+      ["な","ナ","na","න","なまえ","නමඑ - නම"], ["に","ニ","ni","නි","にく","නිකු - මස්"], ["ぬ","ヌ","nu","නු","ぬの","නුනො - රෙදි"], ["ね","ネ","ne","නෙ","ねこ","නෙකො - පූසා"], ["の","ノ","no","නො","のみもの","නොමිමොනො - බීම"],
+      ["は","ハ","ha","හ","はな","හනා - මල"], ["ひ","ヒ","hi","හි","ひと","හිතො - මනුස්සයා"], ["ふ","フ","fu","ෆු","ふね","ෆුනෙ - නැව"], ["へ","ヘ","he","හෙ","へや","හෙයා - කාමරය"], ["ほ","ホ","ho","හො","ほん","හොන් - පොත"],
+      ["ま","マ","ma","ම","まど","මදො - ජනේලය"], ["み","ミ","mi","මි","みず","මිසු - වතුර"], ["む","ム","mu","මු","むし","මුෂි - කෘමියා"], ["め","メ","me","මෙ","めがね","මෙගනෙ - කණ්ණාඩි"], ["も","モ","mo","මො","もり","මොරි - කැලෑව"],
+      ["や","ヤ","ya","ය","やま","යමා - කන්ද"], null, ["ゆ","ユ","yu","යු","ゆき","යුකි - හිම"], null, ["よ","ヨ","yo","යො","よる","යොරු - රාත්‍රිය"],
+      ["ら","ラ","ra","ර","らいしゅう","රයිෂූ - ලබන සතිය"], ["り","リ","ri","රි","りんご","රින්ගො - ඇපල්"], ["る","ル","ru","රු","くるま","කුරුමා - කාර් එක"], ["れ","レ","re","රෙ","れきし","රෙකිෂි - ඉතිහාසය"], ["ろ","ロ","ro","රො","ろく","රොකු - හය (6)"],
+      ["わ","ワ","wa","ව","わたし","වතෂි - මම"], null, null, null, ["を","ヲ","wo/o","ඔ","ほんを","පොත (Object Particle)"],
+      ["ん","ン","n","න්","にほん","නිහොන් - ජපානය"]
+    ];
+
+    const DAKUTEN = [
+      ["が","ガ","ga","ග","がっこう","පාසල"], ["ぎ","ギ","gi","ගි","ぎんこう","බැංකුව"], ["ぐ","グ","gu","ගු","かぐ","ගෘහභාණ්ඩ"], ["げ","ゲ","ge","ගෙ","げんき","සනීප / හොඳින්"], ["ご","ゴ","go","ගො","ごはん","බත් / කෑම"],
+      ["ざ","ザ","za","ස(z)","ざっし","සඟරාව"], ["じ","ジ","ji","ජි","じかん","වේලාව"], ["ず","ズ","zu","සු(z)","みず","වතුර"], ["ぜ","ゼ","ze","සෙ(z)","かぜ","සුළඟ / හෙම්බිරිස්සාව"], ["ぞ","ゾ","zo","සො(z)","かぞく","පවුල"],
+      ["だ","ダ","da","ද","だいがく","විශ්ව විද්‍යාලය"], ["ぢ","ヂ","ji","ජි","はなぢ","නහයෙන් ලේ යාම"], ["づ","ヅ","zu","සු(z)","つづく","දිගටම පැවතීම"], ["で","デ","de","දෙ","でんしゃ","දුම්රිය"], ["ど","ド","do","දො","どあ","දොර"],
+      ["ば","バ","ba","බ","ばす","බස් එක"], ["び","ビ","bi","බි","びょういん","රෝහල"], ["ぶ","ブ","bu","බු","ぶたにく","ඌරු මස්"], ["べ","ベ","be","බෙ","べんきょう","ඉගෙනීම"], ["ぼ","ボ","bo","බො","ぼうし","තොප්පිය"],
+      ["ぱ","パ","pa","ප","ぱん","පාන්"], ["ぴ","ピ","pi","පි","えんぴつ","පැන්සල"], ["ぷ","プ","pu","පු","てんぷら","ටෙම්පුරා"], ["ぺ","ペ","pe","පෙ","ぺん","පෑන"], ["ぽ","ポ","po","පො","さんぽ","ඇවිදීමට යාම"]
+    ];
+
+    const YOON = [
+      ["きゃ","キャ","kya","ක්‍ය","きゃく","අමුත්තා"], ["きゅ","キュ","kyu","ක්‍යු","きゅう","නවය (9)"], ["きょ","キョ","kyo","ක්‍යො","きょう","අද"],
+      ["しゃ","シャ","sha","ෂා","しゃしん","ඡායාරූපය"], ["しゅ","シュ","shu","ෂු","しゅくだい","ගෙදර වැඩ"], ["しょ","ショ","sho","ෂො","しょくどう","ආපන ශාලාව"],
+      ["ちゃ","チャ","cha","චා","おちゃ","තේ"], ["ちゅ","チュ","chu","චු","ちゅうごく","චීනය"], ["ちょ","チョ","cho","චො","ちょっと","ටිකක්"],
+      ["にゃ","ニャ","nya","න්‍ය","にゃあ","මියාව්"], ["にゅ","ニュ","nyu","න්‍යු","ぎゅうにゅう","කිරි"], ["にょ","ニョ","nyo","න්‍යො","にょうぼう","බිරිඳ"],
+      ["ひゃ","ヒャ","hya","හ්‍ය","ひゃく","සියය (100)"], ["ひゅ","ヒュ","hyu","හ්‍යු","ひゅう","හුළං සද්දය"], ["ひょ","ヒョ","hyo","හ්‍යො","ひょう","වගුව"],
+      ["みゃ","ミャ","mya","ම්‍ය","みゃく","නාඩි"], ["みゅ","ミュ","myu","ම්‍යු","みゅーじっく","සංගීතය"], ["みょ","ミョ","myo","ම්‍යො","みょうじ","වාසගම"],
+      ["りゃ","リャ","rya","ර්ය","りゃくご","කෙටි යෙදුම"], ["りゅ","リュ","ryu","ර්යු","りゅう","මකරා"], ["りょ","リョ","ryo","ර්යො","りょこう","සංචාරය"],
+      ["ぎゃ","ギャ","gya","ග්‍ය","ぎゃく","ප්‍රතිවිරුද්ධ"], ["ぎゅ","ギュ","gyu","ග්‍යු","ぎゅうにく","හරක් මස්"], ["ぎょ","ギョ","gyo","ග්‍යො","ぎょうざ","ගියෝසා"],
+      ["じゃ","ジャ","ja","ජා","じゃがいも","අර්තාපල්"], ["じゅ","ジュ","ju","ජු","じゅう","දහය (10)"], ["じょ","ジョ","jo","ජො","じょせい","කාන්තාව"],
+      ["びゃ","ビャ","bya","බ්‍ය","さんびゃく","300"], ["びゅ","ビュ","byu","බ්‍යු","いんたびゅー","සම්මුඛ පරීක්ෂණය"], ["びょ","ビョ","byo","බ්‍යො","びょうき","අසනීපය"],
+      ["ぴゃ","ピャ","pya","ප්‍ය","ろっぴゃく","600"], ["ぴゅ","ピュ","pyu","ප්‍යු","こんぴゅーた","පරිගණකය"], ["ぴょ","ピョ","pyo","ප්‍යො","はっぴょう","ඉදිරිපත් කිරීම"]
+    ];
+
+    let currentScript = "hira"; // "hira" or "kata"
+    let currentGroup = "basic"; // "basic", "dakuten", "yoon"
+    let hideLabels = false;
+    let selectedItem = null;
+
+    let masteredHira = new Set(JSON.parse(localStorage.getItem("jft_hira_mastered") || "[]"));
+    let masteredKata = new Set(JSON.parse(localStorage.getItem("jft_kata_mastered") || "[]"));
+
+    // Theme
+    const themeBtn = document.getElementById("theme-toggle");
+    const savedTheme = localStorage.getItem("jft_theme") || "light";
+    document.documentElement.setAttribute("data-theme", savedTheme);
+    themeBtn.textContent = savedTheme === "dark" ? "☀️ Light" : "🌙 Dark";
+    themeBtn.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      localStorage.setItem("jft_theme", next);
+      themeBtn.textContent = next === "dark" ? "☀️ Light" : "🌙 Dark";
+    });
+
+    function speakJapanese(text) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = "ja-JP";
+      utter.rate = 0.85;
+      const jaVoice = window.speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().includes("ja"));
+      if (jaVoice) utter.voice = jaVoice;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function getActiveData() {
+      if (currentGroup === "basic") return BASIC;
+      if (currentGroup === "dakuten") return DAKUTEN;
+      return YOON;
+    }
+
+    function getMasteredSet() {
+      return currentScript === "hira" ? masteredHira : masteredKata;
+    }
+
+    function saveMastered() {
+      localStorage.setItem("jft_hira_mastered", JSON.stringify([...masteredHira]));
+      localStorage.setItem("jft_kata_mastered", JSON.stringify([...masteredKata]));
+    }
+
+    function updateProgress() {
+      const hBasic = BASIC.filter(Boolean).filter(x => masteredHira.has(x[2])).length;
+      const kBasic = BASIC.filter(Boolean).filter(x => masteredKata.has(x[2])).length;
+      const hPct = Math.round((hBasic / 46) * 100);
+      const kPct = Math.round((kBasic / 46) * 100);
+      document.getElementById("hira-prog-text").textContent = `${hBasic} / 46 (${hPct}%)`;
+      document.getElementById("hira-prog-fill").style.width = `${hPct}%`;
+      document.getElementById("kata-prog-text").textContent = `${kBasic} / 46 (${kPct}%)`;
+      document.getElementById("kata-prog-fill").style.width = `${kPct}%`;
+    }
+
+    function renderGrid() {
+      const grid = document.getElementById("kana-grid");
+      grid.className = "kana-grid" + (currentGroup === "yoon" ? " yoon-grid" : "") + (hideLabels ? " hide-labels" : "");
+      grid.innerHTML = "";
+      const data = getActiveData();
+      const mSet = getMasteredSet();
+
+      data.forEach(item => {
+        if (!item) {
+          const empty = document.createElement("div");
+          empty.className = "kana-tile empty";
+          grid.appendChild(empty);
+          return;
+        }
+        const [hira, kata, romaji, si, exJp, exSi] = item;
+        const ch = currentScript === "hira" ? hira : kata;
+        const isDone = mSet.has(romaji);
+
+        const tile = document.createElement("div");
+        tile.className = `kana-tile ${isDone ? "mastered" : ""}`;
+        tile.innerHTML = `
+          <div class="kana-check">${isDone ? "✅" : ""}</div>
+          <div class="kana-char">${ch}</div>
+          <div class="kana-sub">${romaji} • <span class="kana-si">${si}</span></div>
+        `;
+        tile.addEventListener("click", () => {
+          selectedItem = item;
+          openModal(item);
+          speakJapanese(ch);
+        });
+        grid.appendChild(tile);
+      });
+    }
+
+    function openModal(item) {
+      const [hira, kata, romaji, si, exJp, exSi] = item;
+      const ch = currentScript === "hira" ? hira : kata;
+      const isDone = getMasteredSet().has(romaji);
+      document.getElementById("modal-char").textContent = ch;
+      document.getElementById("modal-reading").textContent = `${romaji} • ${si}`;
+      document.getElementById("modal-ex-jp").textContent = exJp;
+      document.getElementById("modal-ex-si").textContent = exSi;
+      const mBtn = document.getElementById("modal-master");
+      mBtn.textContent = isDone ? "✅ Mastered (Remove)" : "Mark Mastered";
+      mBtn.classList.toggle("active", isDone);
+      document.getElementById("kana-modal-overlay").classList.add("open");
+    }
+
+    document.getElementById("modal-close").addEventListener("click", () => {
+      document.getElementById("kana-modal-overlay").classList.remove("open");
+    });
+    document.getElementById("kana-modal-overlay").addEventListener("click", (e) => {
+      if (e.target.id === "kana-modal-overlay") {
+        document.getElementById("kana-modal-overlay").classList.remove("open");
+      }
+    });
+    document.getElementById("modal-listen").addEventListener("click", () => {
+      if (!selectedItem) return;
+      const ch = currentScript === "hira" ? selectedItem[0] : selectedItem[1];
+      speakJapanese(`${ch}。${selectedItem[4]}`);
+    });
+    document.getElementById("modal-master").addEventListener("click", () => {
+      if (!selectedItem) return;
+      const key = selectedItem[2];
+      const mSet = getMasteredSet();
+      if (mSet.has(key)) mSet.delete(key);
+      else mSet.add(key);
+      saveMastered();
+      updateProgress();
+      renderGrid();
+      openModal(selectedItem);
+    });
+
+    // Tabs & Controls
+    document.getElementById("tab-hira").addEventListener("click", () => {
+      currentScript = "hira";
+      document.getElementById("tab-hira").className = "script-tab active";
+      document.getElementById("tab-kata").className = "script-tab";
+      renderGrid();
+    });
+    document.getElementById("tab-kata").addEventListener("click", () => {
+      currentScript = "kata";
+      document.getElementById("tab-kata").className = "script-tab active kata-tab";
+      document.getElementById("tab-hira").className = "script-tab";
+      renderGrid();
+    });
+    document.querySelectorAll("#group-pills .filter-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#group-pills .filter-pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentGroup = btn.dataset.group;
+        renderGrid();
+      });
+    });
+    document.getElementById("btn-hide-labels").addEventListener("click", (e) => {
+      hideLabels = !hideLabels;
+      e.currentTarget.classList.toggle("active", hideLabels);
+      e.currentTarget.textContent = hideLabels ? "👁 Show Romaji/සිංහල" : "👁 Hide Romaji/සිංහල";
+      renderGrid();
+    });
+
+    /* ================= QUICK QUIZ ================= */
+    let quizItems = [];
+    let quizIdx = 0;
+    let quizScore = 0;
+    let quizMode = "read"; // "read" or "listen"
+
+    document.getElementById("btn-start-quiz").addEventListener("click", () => {
+      startQuiz();
+    });
+    document.querySelectorAll("[data-qmode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-qmode]").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        quizMode = btn.dataset.qmode;
+        startQuiz();
+      });
+    });
+    document.getElementById("btn-exit-quiz").addEventListener("click", () => {
+      document.getElementById("quiz-panel").style.display = "none";
+      document.getElementById("kana-grid").style.display = "grid";
+      document.getElementById("group-pills").style.display = "flex";
+    });
+
+    function startQuiz() {
+      const pool = getActiveData().filter(Boolean);
+      quizItems = [...pool].sort(() => Math.random() - 0.5).slice(0, 10);
+      quizIdx = 0;
+      quizScore = 0;
+      document.getElementById("kana-grid").style.display = "none";
+      document.getElementById("group-pills").style.display = "none";
+      document.getElementById("quiz-panel").style.display = "block";
+      showQuizQ();
+    }
+
+    function showQuizQ() {
+      const q = quizItems[quizIdx];
+      const pool = getActiveData().filter(Boolean);
+      const ch = currentScript === "hira" ? q[0] : q[1];
+      document.getElementById("quiz-progress").textContent = `Question ${quizIdx + 1} / ${quizItems.length}`;
+      document.getElementById("quiz-score").textContent = `Score: ${quizScore}`;
+      document.getElementById("quiz-feedback").textContent = "";
+      document.getElementById("btn-next-quiz").style.display = "none";
+
+      if (quizMode === "listen") {
+        document.getElementById("quiz-prompt").textContent = "🔊 ශබ්දය අහලා නිවැරදි අකුර තෝරන්න:";
+        document.getElementById("quiz-display").textContent = "🎧";
+        speakJapanese(ch);
+      } else {
+        document.getElementById("quiz-prompt").textContent = "මේ අකුරේ නිවැරදි ශබ්දය තෝරන්න:";
+        document.getElementById("quiz-display").textContent = ch;
+      }
+
+      document.getElementById("quiz-listen-btn").onclick = () => speakJapanese(ch);
+
+      const distractors = pool.filter(x => x[2] !== q[2]).sort(() => Math.random() - 0.5).slice(0, 3);
+      const opts = [q, ...distractors].sort(() => Math.random() - 0.5);
+      const optsEl = document.getElementById("quiz-options");
+      optsEl.innerHTML = "";
+
+      opts.forEach(opt => {
+        const optCh = currentScript === "hira" ? opt[0] : opt[1];
+        const btn = document.createElement("button");
+        btn.className = "quiz-opt-btn";
+        btn.textContent = quizMode === "listen" ? optCh : `${opt[2]} (${opt[3]})`;
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".quiz-opt-btn").forEach(b => (b.disabled = true));
+          const fb = document.getElementById("quiz-feedback");
+          if (opt[2] === q[2]) {
+            btn.classList.add("correct");
+            quizScore++;
+            fb.style.color = "#16a34a";
+            fb.textContent = `✅ නිවැරදියි! (${ch} = ${q[2]} / ${q[3]})`;
+          } else {
+            btn.classList.add("wrong");
+            fb.style.color = "#dc2626";
+            fb.textContent = `❌ වැරදියි! නිවැරදි පිළිතුර: ${ch} (${q[2]} / ${q[3]})`;
+          }
+          document.getElementById("quiz-score").textContent = `Score: ${quizScore}`;
+          const nextBtn = document.getElementById("btn-next-quiz");
+          nextBtn.style.display = "inline-flex";
+          nextBtn.textContent = quizIdx === quizItems.length - 1 ? "Finish Quiz" : "Next ▶";
+        });
+        optsEl.appendChild(btn);
+      });
+    }
+
+    document.getElementById("btn-next-quiz").addEventListener("click", () => {
+      if (quizIdx < quizItems.length - 1) {
+        quizIdx++;
+        showQuizQ();
+      } else {
+        alert(`Quiz Finished! ඔයාගේ ලකුණු: ${quizScore} / ${quizItems.length}`);
+        document.getElementById("btn-exit-quiz").click();
+      }
+    });
+
+    updateProgress();
+    renderGrid();
+  </script>
+</body>
+</html>
